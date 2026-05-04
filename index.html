@@ -1,0 +1,3195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<script>
+  if(new URLSearchParams(location.search).get('desktopPet') === '1'){
+    document.documentElement.classList.add('desktop-pet-mode');
+  }
+</script>
+<title>todo_with_saki // desktop widget</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream: #f5f1ea;
+    --cream-2:#ece6d8;
+    --ink:  #2b2622;
+    --ink-2:#4a423b;
+    --orange:#d97757;
+    --orange-2:#c96442;
+    --orange-glow:#ff9e6d;
+    --line: #2b2622;
+    --accent:#8a7b68;
+    --ok:#5a8a5c;
+    --ok-2:#3f6a40;
+    --daily:#7fb285;
+    --grid:#e4ddcb;
+    --lbl-status:"STATUS";
+    --lbl-taskgrid:"TASK.GRID";
+    --lbl-pet:"SAKI.PET";
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:'VT323', 'Courier New', monospace;
+    color:var(--ink);
+    background:
+      radial-gradient(ellipse at center, transparent 40%, rgba(43,38,34,.12) 100%),
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/24px 24px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/24px 24px,
+      var(--cream);
+    min-height:100vh;
+    overflow-x:hidden;
+    image-rendering:pixelated;
+    -webkit-font-smoothing:none;
+  }
+  /* Electron desktop scrollbar: hidden */
+  html.electron-mode, body.electron-mode{
+    scrollbar-width:none;
+    -ms-overflow-style:none;
+  }
+  html.electron-mode::-webkit-scrollbar,
+  body.electron-mode::-webkit-scrollbar{
+    width:0;
+    height:0;
+    display:none;
+  }
+
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(43,38,34,.05) 0 2px,
+      transparent 2px 4px
+    );
+    pointer-events:none;
+    z-index:100;
+    mix-blend-mode:multiply;
+  }
+  body::after{
+    content:"";
+    position:fixed; inset:0;
+    background:rgba(217,119,87,.02);
+    pointer-events:none;
+    z-index:101;
+    animation:flicker 7s infinite;
+  }
+  @keyframes flicker{
+    0%,97%,100%{opacity:0}
+    98%{opacity:.9}
+    99%{opacity:.2}
+  }
+
+  .wrap{
+    max-width:1080px;
+    margin:0 auto;
+    padding:32px 20px 80px;
+    position:relative;
+    z-index:1;
+  }
+
+  /* ---------- header ---------- */
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    margin-bottom:18px;
+    padding:14px 18px;
+    border:3px solid var(--ink);
+    background:var(--cream-2);
+    box-shadow: 6px 6px 0 var(--ink);
+    position:relative;
+    -webkit-app-region: drag;
+  }
+  header::before{
+    content:"● ● ●";
+    position:absolute; top:-12px; left:14px;
+    background:var(--orange);
+    color:var(--cream);
+    font-family:'Press Start 2P', monospace;
+    font-size:8px;
+    padding:4px 8px;
+    border:3px solid var(--ink);
+    letter-spacing:2px;
+  }
+  body.electron-mode header::before{ display:none; }
+
+  .brand{
+    display:flex; align-items:center; gap:14px;
+    font-family:'Press Start 2P', monospace;
+    font-size:14px;
+    letter-spacing:1px;
+  }
+  .brand .slash{color:var(--orange);}
+  .brand small{
+    font-family:'VT323',monospace;
+    font-size:16px;
+    color:var(--accent);
+    margin-left:6px;
+    letter-spacing:0;
+  }
+
+  .header-right{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    -webkit-app-region: no-drag;
+  }
+
+  /* ---------- window controls ---------- */
+  .win-controls{
+    position:absolute; top:-14px; left:14px;
+    display:none;
+    z-index:10;
+    -webkit-app-region: no-drag;
+  }
+  body.electron-mode .win-controls{ display:flex; }
+  .win-btn{
+    width:22px; height:22px;
+    border:2px solid var(--ink);
+    font-size:14px; line-height:1;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    padding:0;
+    font-family:'VT323', monospace;
+    transition: filter .1s;
+  }
+  .win-btn:hover{ filter:brightness(1.3); }
+  .win-btn:active{ filter:brightness(.85); }
+  .win-close{ background:#e85d4a; color:var(--cream); border-radius:2px 0 0 2px; }
+  .win-min{ background:var(--orange); color:var(--cream); border-left:none; }
+  .win-max{ background:var(--ok); color:var(--cream); border-left:none; border-radius:0 2px 2px 0; }
+
+  /* ---------- language toggle ---------- */
+  .lang-btn{
+    font-family:'Press Start 2P', monospace;
+    font-size:9px;
+    padding:6px 8px;
+    border:2px solid var(--ink);
+    background:var(--cream);
+    color:var(--ink-2);
+    cursor:pointer;
+    box-shadow:2px 2px 0 var(--ink);
+    transition: background .15s;
+    line-height:1;
+    -webkit-app-region: no-drag;
+  }
+  .lang-btn:hover{ background:var(--cream-2); }
+
+  .settings-btn{
+    font-family:'Press Start 2P', monospace;
+    font-size:9px;
+    padding:6px 8px;
+    border:2px solid var(--ink);
+    background:var(--cream);
+    color:var(--ink-2);
+    cursor:pointer;
+    box-shadow:2px 2px 0 var(--ink);
+    transition: background .15s;
+    line-height:1;
+    -webkit-app-region: no-drag;
+  }
+  .settings-btn:hover{ background:var(--cream-2); }
+
+  .pin-btn{
+    font-family:'Press Start 2P', monospace;
+    font-size:14px;
+    padding:8px 10px;
+    border:3px solid var(--ink);
+    background:var(--cream);
+    color:var(--ink);
+    cursor:pointer;
+    box-shadow: 3px 3px 0 var(--ink);
+    transition: transform .08s, box-shadow .08s, background .15s;
+    line-height:1;
+  }
+  .pin-btn:hover{ background:var(--cream-2); }
+  .pin-btn:active{ transform: translate(3px,3px); box-shadow: 0 0 0 var(--ink); }
+  .pin-btn.on{
+    background:var(--orange);
+    color:var(--cream);
+    box-shadow: 3px 3px 0 var(--orange-2);
+    text-shadow: 0 0 6px var(--orange-glow);
+  }
+
+  .clock{
+    font-family:'Press Start 2P', monospace;
+    font-size:10px;
+    color:var(--ink-2);
+    text-align:right;
+    line-height:1.7;
+  }
+  .clock b{color:var(--orange-2);}
+
+  /* ---------- top row: mascot + stats ---------- */
+  .top{
+    display:grid;
+    grid-template-columns: 220px 1fr;
+    gap:18px;
+    margin-bottom:18px;
+    align-items:stretch;
+  }
+  @media (max-width:680px){ .top{grid-template-columns:1fr} }
+
+  .pet-box{
+    border:3px solid var(--ink);
+    background:
+      radial-gradient(circle at 50% 60%, rgba(217,119,87,.25), transparent 60%),
+      var(--cream-2);
+    box-shadow: 6px 6px 0 var(--ink);
+    padding:10px;
+    position:relative;
+    overflow:hidden;
+    min-height:220px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-start;
+    gap:6px;
+  }
+  .pet-box::before{
+    content:none;
+  }
+  .pet-box::after{
+    content:"";
+    position:absolute;
+    left:10%; right:10%;
+    bottom:22px;
+    height:8px;
+    background:rgba(43,38,34,.25);
+    border-radius:50%;
+    filter:blur(3px);
+    animation:shadow 2.4s ease-in-out infinite;
+  }
+  @keyframes shadow{
+    0%,100%{transform:scale(1); opacity:.25}
+    50%{transform:scale(.82); opacity:.35}
+  }
+
+  .pet{
+    width:150px; height:150px;
+    max-width:calc(100% - 20px);
+    max-height:calc(100% - 58px);
+    flex:0 0 auto;
+    animation: float 2.4s ease-in-out infinite;
+    transform-origin: 50% 90%;
+    filter: drop-shadow(0 0 6px rgba(217,119,87,.45));
+  }
+  .pet-img{
+    object-fit:contain;
+    object-position:center center;
+    image-rendering:auto;
+  }
+  .pet-svg{
+    shape-rendering:crispEdges;
+  }
+  @keyframes float{
+    0%,100%{transform:translateY(0) scale(1,1)}
+    50%{transform:translateY(-8px) scale(1.02,.98)}
+  }
+  .pet.happy{ animation: happy .6s ease-out 1; }
+  @keyframes happy{
+    0%{transform:translateY(0) scale(1)}
+    30%{transform:translateY(-18px) scale(1.08,.95)}
+    60%{transform:translateY(0) scale(.95,1.08)}
+    100%{transform:translateY(0) scale(1)}
+  }
+
+  .pet-say{
+    margin-top:6px;
+    font-size:18px;
+    color:var(--ink-2);
+    background:var(--cream);
+    border:2px solid var(--ink);
+    padding:4px 10px;
+    position:relative;
+    max-width:190px;
+    text-align:center;
+    line-height:1.1;
+  }
+  .pet-say::after{
+    content:"";
+    position:absolute;
+    top:-8px; left:50%; transform:translateX(-50%);
+    width:0;height:0;
+    border-left:6px solid transparent;
+    border-right:6px solid transparent;
+    border-bottom:8px solid var(--ink);
+  }
+  .pet-say::before{
+    content:"";
+    position:absolute;
+    top:-5px; left:50%; transform:translateX(-50%);
+    width:0;height:0;
+    border-left:4px solid transparent;
+    border-right:4px solid transparent;
+    border-bottom:5px solid var(--cream);
+    z-index:1;
+  }
+
+  .desktop-pet-shell{
+    display:none;
+  }
+  html.desktop-pet-mode,
+  html.desktop-pet-mode body{
+    width:100%;
+    height:100%;
+    min-height:0;
+    overflow:hidden;
+    background:transparent;
+  }
+  html.desktop-pet-mode body::before,
+  html.desktop-pet-mode body::after,
+  html.desktop-pet-mode .wrap,
+  html.desktop-pet-mode .watermark,
+  html.desktop-pet-mode .overlay{
+    display:none !important;
+  }
+  html.desktop-pet-mode .desktop-pet-shell{
+    width:100vw;
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-end;
+    gap:2px;
+    padding:6px 6px 8px;
+    position:fixed;
+    inset:0;
+    image-rendering:pixelated;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-app-region: drag;
+  }
+  .desktop-pet-bubble{
+    max-width:174px;
+    min-height:34px;
+    border:3px solid var(--ink);
+    background:var(--cream);
+    box-shadow:4px 4px 0 rgba(43,38,34,.75);
+    color:var(--ink-2);
+    font-size:17px;
+    line-height:1;
+    text-align:center;
+    padding:7px 8px 6px;
+    position:relative;
+    word-break:break-word;
+    opacity:0;
+    transform:translateY(6px);
+    transition:opacity .18s ease, transform .18s ease;
+  }
+  .desktop-pet-bubble.show{
+    opacity:1;
+    transform:translateY(0);
+  }
+  .desktop-pet-bubble::after{
+    content:"";
+    position:absolute;
+    left:50%;
+    bottom:-12px;
+    transform:translateX(-50%);
+    width:0;
+    height:0;
+    border-left:8px solid transparent;
+    border-right:8px solid transparent;
+    border-top:10px solid var(--ink);
+  }
+  .desktop-pet-bubble::before{
+    content:"";
+    position:absolute;
+    left:50%;
+    bottom:-7px;
+    transform:translateX(-50%);
+    width:0;
+    height:0;
+    border-left:5px solid transparent;
+    border-right:5px solid transparent;
+    border-top:7px solid var(--cream);
+    z-index:1;
+  }
+  .desktop-pet-stage{
+    position:relative;
+    width:112px;
+    height:102px;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+  }
+  .desktop-pet-sprite,
+  .desktop-pet-img{
+    position:relative;
+    z-index:1;
+    width:96px;
+    height:96px;
+    animation:float 2.4s ease-in-out infinite;
+    filter:drop-shadow(0 0 5px rgba(217,119,87,.55));
+  }
+  .desktop-pet-sprite{
+    shape-rendering:crispEdges;
+  }
+  .desktop-pet-img{
+    object-fit:contain;
+    object-position:center center;
+    image-rendering:auto;
+  }
+  .desktop-pet-stage::after{
+    content:"";
+    position:absolute;
+    left:18px;
+    right:18px;
+    bottom:5px;
+    height:8px;
+    background:rgba(43,38,34,.28);
+    border-radius:50%;
+    filter:blur(3px);
+    animation:shadow 2.4s ease-in-out infinite;
+    z-index:0;
+  }
+  .desktop-pet-restore{
+    position:absolute;
+    z-index:2;
+    right:0;
+    top:10px;
+    width:24px;
+    height:24px;
+    border:2px solid var(--ink);
+    background:var(--cream);
+    color:var(--ink);
+    box-shadow:2px 2px 0 var(--ink);
+    font-family:'Press Start 2P', monospace;
+    font-size:10px;
+    line-height:1;
+    cursor:pointer;
+    -webkit-app-region: no-drag;
+  }
+  .desktop-pet-restore:hover{
+    background:var(--orange);
+    color:var(--cream);
+  }
+
+  .ai-full-bubble{
+    margin-bottom:12px;
+    border:3px solid var(--ink);
+    background:var(--cream);
+    box-shadow:6px 6px 0 var(--ink);
+    padding:10px 12px;
+    font-size:22px;
+    line-height:1.2;
+    color:var(--ink-2);
+    white-space:pre-wrap;
+    word-break:break-word;
+    max-height:220px;
+    overflow:auto;
+    position:relative;
+  }
+  .ai-full-bubble[hidden]{ display:none !important; }
+  .ai-full-bubble::before{
+    content:"AI";
+    position:absolute;
+    top:-12px;
+    left:14px;
+    background:var(--ok-2);
+    color:var(--cream);
+    font-family:'Press Start 2P', monospace;
+    font-size:8px;
+    letter-spacing:1px;
+    padding:4px 8px;
+    border:3px solid var(--ink);
+  }
+
+  .stats{
+    border:3px solid var(--ink);
+    background:var(--cream-2);
+    box-shadow:6px 6px 0 var(--ink);
+    padding:16px 18px;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:10px;
+    position:relative;
+  }
+  .stats::before{
+    content: var(--lbl-status);
+    position:absolute; top:-12px; left:14px;
+    background:var(--ink); color:var(--cream);
+    font-family:'Press Start 2P', monospace;
+    font-size:8px;
+    padding:4px 8px;
+    letter-spacing:2px;
+  }
+  @media(max-width:680px){ .stats{grid-template-columns:repeat(2,1fr)} }
+  .stat{
+    border:2px dashed var(--ink);
+    padding:10px;
+    text-align:center;
+    background:var(--cream);
+  }
+  .stat .num{
+    font-family:'Press Start 2P', monospace;
+    font-size:20px;
+    color:var(--orange-2);
+    text-shadow: 0 0 8px rgba(217,119,87,.6);
+    display:block;
+    margin-bottom:6px;
+  }
+  .stat .lbl{
+    font-size:14px;
+    color:var(--ink-2);
+    letter-spacing:1px;
+  }
+  .bar{
+    grid-column: span 4;
+    height:14px;
+    border:2px solid var(--ink);
+    background: repeating-linear-gradient(
+      -45deg, var(--cream) 0 6px, var(--cream-2) 6px 12px
+    );
+    position:relative;
+    overflow:hidden;
+  }
+  @media(max-width:680px){.bar{grid-column:span 2}}
+  .bar > i{
+    display:block; height:100%;
+    width:0;
+    background: linear-gradient(90deg, var(--orange), var(--orange-glow));
+    box-shadow: 0 0 10px var(--orange-glow);
+    transition: width .4s ease;
+  }
+
+  /* ---------- input ---------- */
+  .form{
+    display:grid;
+    grid-template-columns: 1fr 120px 100px 190px 110px 100px;
+    gap:10px;
+    margin-bottom:18px;
+  }
+  @media(max-width:680px){
+    .form{grid-template-columns:1fr 1fr;}
+    .form #inp{grid-column:span 2}
+    .form #startAt{grid-column:span 2}
+    .form .daily-toggle{grid-column:span 2}
+    .form button[type=submit]{grid-column:span 2}
+  }
+
+  .form input, .form select, .form button{
+    font-family:'VT323',monospace;
+    font-size:20px;
+    padding:10px 12px;
+    border:3px solid var(--ink);
+    background:var(--cream);
+    color:var(--ink);
+    outline:none;
+    box-shadow: 4px 4px 0 var(--ink);
+    transition: transform .08s, box-shadow .08s;
+  }
+  .form input::placeholder{color:var(--accent)}
+  .form input[type="datetime-local"]{
+    font-size:18px;
+  }
+  .form input:focus, .form select:focus{
+    background:#fff;
+    box-shadow: 4px 4px 0 var(--orange);
+  }
+  .form button[type=submit]{
+    background:var(--orange);
+    color:var(--cream);
+    font-family:'Press Start 2P',monospace;
+    font-size:11px;
+    letter-spacing:1px;
+    cursor:pointer;
+  }
+  .form button[type=submit]:hover{ background:var(--orange-2); }
+  .form button[type=submit]:active{ transform:translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+
+  .daily-toggle{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    font-family:'Press Start 2P', monospace;
+    font-size:9px;
+    letter-spacing:1px;
+    border:3px solid var(--ink);
+    background:var(--cream);
+    color:var(--ink-2);
+    cursor:pointer;
+    box-shadow:4px 4px 0 var(--ink);
+    user-select:none;
+    transition: background .15s, color .15s, box-shadow .15s;
+  }
+  .daily-toggle input{ display:none; }
+  .daily-toggle:hover{ background:var(--cream-2); }
+  .daily-toggle.on{
+    background:var(--daily);
+    color:var(--cream);
+    box-shadow:4px 4px 0 var(--ok-2);
+  }
+
+  .ai-inline{
+    border:3px solid var(--ink);
+    background:var(--cream-2);
+    box-shadow:6px 6px 0 var(--ink);
+    padding:10px;
+    margin-bottom:12px;
+    display:grid;
+    gap:8px;
+  }
+  .ai-inline-meta{
+    font-family:'Press Start 2P', monospace;
+    font-size:8px;
+    letter-spacing:1px;
+    color:var(--ink-2);
+    line-height:1.5;
+  }
+  .ai-inline-form{
+    display:grid;
+    grid-template-columns:1fr auto;
+    gap:8px;
+  }
+  .ai-inline-input{
+    font-family:'VT323',monospace;
+    font-size:20px;
+    padding:8px 10px;
+    border:2px solid var(--ink);
+    background:#fff;
+    color:var(--ink);
+  }
+  .ai-inline-send{
+    font-family:'Press Start 2P', monospace;
+    font-size:9px;
+    padding:8px 10px;
+    border:2px solid var(--ink);
+    background:var(--ok);
+    color:var(--cream);
+    box-shadow:2px 2px 0 var(--ok-2);
+    cursor:pointer;
+  }
+  .ai-inline-send:disabled{
+    opacity:.5;
+    cursor:default;
+  }
+
+  /* ---------- filters ---------- */
+  .filters{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:12px;
+    align-items:center;
+  }
+  .chip{
+    font-family:'Press Start 2P',monospace;
+    font-size:9px;
+    padding:7px 10px;
+    border:3px solid var(--ink);
+    background:var(--cream-2);
+    color:var(--ink);
+    cursor:pointer;
+    letter-spacing:1px;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .chip.on{
+    background:var(--ink);
+    color:var(--cream);
+    box-shadow: 3px 3px 0 var(--orange);
+  }
+  .chip.danger{
+    margin-left:auto;
+    background:var(--cream);
+    color:var(--orange-2);
+    border-color:var(--orange-2);
+    box-shadow: 3px 3px 0 var(--orange-2);
+  }
+  .chip.danger:hover{ background:var(--orange-2); color:var(--cream) }
+
+  /* ---------- list ---------- */
+  .list{
+    border:3px solid var(--ink);
+    background:var(--cream-2);
+    box-shadow:6px 6px 0 var(--ink);
+    padding:0;
+    position:relative;
+  }
+  .list::before{
+    content: var(--lbl-taskgrid);
+    position:absolute; top:-12px; left:14px;
+    background:var(--orange); color:var(--cream);
+    font-family:'Press Start 2P',monospace;
+    font-size:8px;
+    padding:4px 8px; border:3px solid var(--ink);
+    letter-spacing:2px;
+  }
+
+  .list ul{ list-style:none; margin:0; padding:8px; }
+  .item{
+    display:grid;
+    grid-template-columns:28px 1fr auto auto auto;
+    gap:10px;
+    align-items:center;
+    padding:10px 12px;
+    border:2px solid var(--ink);
+    background:var(--cream);
+    margin-bottom:8px;
+    position:relative;
+    transition: transform .12s;
+  }
+  .item:hover{ transform: translateX(-2px); }
+  .item.done{
+    background: repeating-linear-gradient(
+      -45deg, var(--cream-2) 0 6px, var(--cream) 6px 12px
+    );
+    opacity:.7;
+  }
+  .item.done .txt{ text-decoration: line-through; color:var(--accent); }
+  .item.daily{
+    border-left:6px solid var(--daily);
+  }
+
+  .check{
+    width:22px; height:22px;
+    border:3px solid var(--ink);
+    background:var(--cream);
+    cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center;
+    box-shadow:2px 2px 0 var(--ink);
+    font-family:'Press Start 2P',monospace;
+    font-size:12px;
+    color:var(--orange-2);
+  }
+  .check.on{ background:var(--orange); color:var(--cream); }
+  .check.on::after{
+    content:"✕";
+    text-shadow: 0 0 6px var(--orange-glow);
+  }
+  .item.daily .check.on{ background:var(--daily); }
+  .item.daily .check.on::after{ text-shadow: 0 0 6px rgba(127,178,133,.9); }
+
+  .txt{ font-size:20px; line-height:1.2; word-break:break-word; }
+  .meta{
+    font-family:'Press Start 2P', monospace;
+    font-size:7px;
+    color:var(--accent);
+    letter-spacing:1px;
+    margin-top:2px;
+  }
+
+  .tag{
+    font-family:'Press Start 2P', monospace;
+    font-size:8px;
+    padding:4px 6px;
+    border:2px solid var(--ink);
+    letter-spacing:1px;
+  }
+  .tag.p-low { background:#d8e5d8; color:#2e4a2e; }
+  .tag.p-med { background:#f2e3c7; color:#6a4b1a; }
+  .tag.p-high{
+    background:var(--orange);
+    color:var(--cream);
+    animation:pulseHigh 1.6s ease-in-out infinite;
+  }
+  .tag.daily{
+    background:var(--daily);
+    color:var(--cream);
+    border-color:var(--ok-2);
+  }
+  @keyframes pulseHigh{
+    0%,100%{ box-shadow: 0 0 0 rgba(217,119,87,0); }
+    50%{ box-shadow: 0 0 10px rgba(217,119,87,.8); }
+  }
+
+  .del{
+    background:transparent;
+    border:2px solid var(--ink);
+    color:var(--ink);
+    font-family:'Press Start 2P',monospace;
+    font-size:9px;
+    padding:6px 8px;
+    cursor:pointer;
+    box-shadow:2px 2px 0 var(--ink);
+  }
+  .del:hover{ background:var(--orange-2); color:var(--cream); border-color:var(--orange-2); }
+
+  .item-actions{
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .item-actions button{
+    background:transparent;
+    border:2px solid var(--ink);
+    color:var(--ink);
+    font-family:'Press Start 2P',monospace;
+    font-size:9px;
+    padding:6px 8px;
+    cursor:pointer;
+    box-shadow:2px 2px 0 var(--ink);
+    line-height:1.1;
+  }
+  .item-actions button:hover{
+    background:var(--orange-2);
+    color:var(--cream);
+    border-color:var(--orange-2);
+  }
+  .item-actions .help{
+    border-color:var(--ok-2);
+    color:var(--ok-2);
+  }
+  .item-actions .help:hover{
+    background:var(--ok-2);
+    border-color:var(--ok-2);
+  }
+
+  .overlay{
+    position:fixed;
+    inset:0;
+    z-index:260;
+    background:rgba(43,38,34,.55);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:18px;
+  }
+  .overlay[hidden]{ display:none !important; }
+  .modal{
+    width:min(760px, 100%);
+    max-height:calc(100vh - 36px);
+    overflow:auto;
+    border:3px solid var(--ink);
+    box-shadow:6px 6px 0 var(--ink);
+    background:var(--cream);
+    padding:12px;
+  }
+  .modal-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  .modal-head b{
+    font-family:'Press Start 2P', monospace;
+    font-size:10px;
+    letter-spacing:1px;
+  }
+  .m-btn{
+    font-family:'Press Start 2P', monospace;
+    font-size:9px;
+    padding:8px 10px;
+    border:2px solid var(--ink);
+    background:var(--cream-2);
+    box-shadow:2px 2px 0 var(--ink);
+    cursor:pointer;
+  }
+  .m-btn.primary{
+    background:var(--orange);
+    color:var(--cream);
+    border-color:var(--orange-2);
+    box-shadow:2px 2px 0 var(--orange-2);
+  }
+  .m-btn.primary:hover{ background:var(--orange-2); }
+  .modal-body{
+    display:grid;
+    gap:10px;
+  }
+  .cfg-block{
+    border:2px dashed var(--ink);
+    background:var(--cream-2);
+    padding:10px;
+    display:grid;
+    gap:8px;
+  }
+  .cfg-block h3{
+    margin:0;
+    font-family:'Press Start 2P', monospace;
+    font-size:9px;
+    letter-spacing:1px;
+  }
+  .switch-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    font-size:20px;
+  }
+  .cfg-field{
+    display:grid;
+    gap:6px;
+  }
+  .cfg-field span{
+    font-family:'Press Start 2P', monospace;
+    font-size:8px;
+    letter-spacing:1px;
+    color:var(--ink-2);
+  }
+  .cfg-field input, .cfg-field textarea, .edit-form input, .edit-form select{
+    font-family:'VT323', monospace;
+    font-size:20px;
+    border:2px solid var(--ink);
+    background:#fff;
+    color:var(--ink);
+    padding:8px 10px;
+  }
+  .cfg-field textarea{
+    min-height:80px;
+    resize:vertical;
+  }
+  .cfg-hint{
+    font-size:16px;
+    color:var(--accent);
+  }
+  .modal-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:8px;
+    margin-top:10px;
+  }
+  .edit-form{
+    display:grid;
+    gap:8px;
+  }
+  .edit-grid{
+    display:grid;
+    grid-template-columns:1fr 120px 190px;
+    gap:8px;
+  }
+  .edit-daily{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:20px;
+  }
+  .empty{
+    text-align:center;
+    padding:40px 20px;
+    color:var(--accent);
+    font-size:20px;
+    letter-spacing:1px;
+  }
+  .empty .blink{
+    color:var(--orange-2);
+    animation:blink 1s step-end infinite;
+  }
+  @keyframes blink{ 50%{opacity:0} }
+
+  footer{
+    margin-top:22px;
+    text-align:center;
+    font-family:'Press Start 2P', monospace;
+    font-size:8px;
+    color:var(--accent);
+    letter-spacing:2px;
+  }
+  footer b{ color:var(--orange-2); }
+
+  .watermark{
+    position:fixed;
+    right:12px;
+    bottom:10px;
+    z-index:120;
+    font-family:'Press Start 2P', monospace;
+    font-size:8px;
+    letter-spacing:1px;
+    color:rgba(43,38,34,.45);
+    text-shadow:1px 1px 0 rgba(245,241,234,.7);
+    pointer-events:none;
+    user-select:none;
+  }
+
+  .spark{
+    position:absolute;
+    width:6px;height:6px;
+    background:var(--orange);
+    box-shadow:0 0 6px var(--orange-glow);
+    pointer-events:none;
+    animation: spark .7s ease-out forwards;
+  }
+  @keyframes spark{
+    0%{ transform: translate(0,0) scale(1); opacity:1 }
+    100%{ transform: translate(var(--dx), var(--dy)) scale(0); opacity:0 }
+  }
+
+  /* ---------- widget mode (small window) ---------- */
+  @media (max-width:480px){
+    .wrap{ padding:16px 10px 30px; max-width:100%; }
+    header{ padding:10px 12px; gap:8px; }
+    .brand{ font-size:10px; letter-spacing:0; }
+    .brand small{ display:none; }
+    .clock{ font-size:7px; }
+    .pin-btn{ font-size:12px; padding:6px 8px; }
+    .lang-btn{ font-size:7px; padding:4px 6px; }
+    .settings-btn{ font-size:7px; padding:4px 6px; }
+    .win-btn{ width:18px; height:18px; font-size:11px; }
+    .win-controls{ top:-11px; left:10px; }
+    .top{ gap:10px; margin-bottom:10px; }
+    .pet-box{ min-height:120px; padding:8px; }
+    .pet{
+      width:90px; height:90px;
+      max-width:calc(100% - 12px);
+      max-height:calc(100% - 44px);
+    }
+    .pet-say{ font-size:14px; max-width:180px; padding:3px 8px; }
+    .ai-full-bubble{ font-size:18px; max-height:170px; }
+    .stats{ padding:12px 14px; }
+    .stat{ padding:6px; }
+    .stat .num{ font-size:16px; margin-bottom:3px; }
+    .stat .lbl{ font-size:11px; }
+    .form{ gap:6px; margin-bottom:10px; }
+    .form input, .form select, .form button{ font-size:16px; padding:8px 10px; }
+    .form button[type=submit]{ font-size:10px; }
+    .ai-inline{ padding:8px; }
+    .ai-inline-meta{ font-size:7px; }
+    .ai-inline-form{ grid-template-columns:1fr; }
+    .daily-toggle{ font-size:8px; padding:8px; }
+    .chip{ font-size:8px; padding:6px 8px; }
+    .txt{ font-size:16px; }
+    .item{
+      grid-template-columns:24px 1fr;
+      align-items:start;
+    }
+    .item .tag{ justify-self:start; }
+    .item-actions{
+      grid-column:1 / -1;
+      justify-content:flex-end;
+    }
+    .edit-grid{ grid-template-columns:1fr; }
+    .modal{ padding:10px; }
+    .list::before, .stats::before{ font-size:7px; }
+    footer{ font-size:6px; margin-top:14px; }
+    .watermark{ right:8px; bottom:7px; font-size:6px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="win-controls" id="winControls">
+      <button class="win-btn win-close" data-wact="close" title="Close">&times;</button>
+      <button class="win-btn win-min" data-wact="min" title="Minimize">&minus;</button>
+      <button class="win-btn win-max" data-wact="max" title="Maximize">&#9633;</button>
+    </div>
+    <div class="brand">
+      <span class="slash">//</span> todo<span style="color:var(--orange)">_</span>with<span style="color:var(--orange)">_</span>saki
+      <small id="subtitle">v2.0 — desktop edition</small>
+    </div>
+    <div class="header-right">
+      <button class="pin-btn" id="pinBtn" type="button" title="Always on top (desktop app only)">📌</button>
+      <button class="settings-btn" id="settingsBtn" type="button" title="Settings">CFG</button>
+      <div class="clock" id="clock">
+        <div id="date">--</div>
+        <div><b id="time">--:--:--</b></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="top">
+    <div class="pet-box" id="petBox">
+      <svg class="pet pet-svg" id="pet" viewBox="0 0 152 144" shape-rendering="crispEdges"
+           xmlns="http://www.w3.org/2000/svg" aria-label="Mascot sprite fallback"></svg>
+      <img class="pet pet-img" id="petImg" alt="Mascot" hidden />
+      <div class="pet-say" id="say">boot sequence...</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span class="num" id="s-total">0</span><span class="lbl" id="lbl-total">TOTAL</span></div>
+      <div class="stat"><span class="num" id="s-done">0</span><span class="lbl" id="lbl-done">DONE</span></div>
+      <div class="stat"><span class="num" id="s-left">0</span><span class="lbl" id="lbl-left">LEFT</span></div>
+      <div class="stat"><span class="num" id="s-pct">0%</span><span class="lbl" id="lbl-pct">RATE</span></div>
+      <div class="bar"><i id="bar"></i></div>
+    </div>
+  </section>
+
+  <div class="ai-full-bubble" id="sayFull" hidden></div>
+
+  <form class="form" id="form" autocomplete="off">
+    <input id="inp" maxlength="120" placeholder="> new task... (press ENTER)" />
+    <input id="tag" maxlength="16" placeholder="tag (optional)" />
+    <select id="pri">
+      <option value="low">⠂ LOW</option>
+      <option value="med" selected>⠒ MED</option>
+      <option value="high">⠶ HIGH</option>
+    </select>
+    <input id="startAt" type="datetime-local" step="60" title="Start time / deadline (optional)" />
+    <label class="daily-toggle" id="dailyLbl" title="Daily task — resets to undone each new day">
+      <input type="checkbox" id="daily" />
+      <span id="dailyText">⟳ DAILY</span>
+    </label>
+    <button type="submit" id="addBtn">+ ADD</button>
+  </form>
+
+  <section class="ai-inline" id="aiInline">
+    <div class="ai-inline-meta" id="aiInlineMeta">AI target: none (click HELP on a task)</div>
+    <form class="ai-inline-form" id="aiInlineForm" autocomplete="off">
+      <input class="ai-inline-input" id="aiInlineInput" maxlength="400" placeholder="ask selected task..." />
+      <button class="ai-inline-send" id="aiInlineSend" type="submit">ASK</button>
+    </form>
+  </section>
+
+  <div class="filters">
+    <button class="chip on" data-f="all" id="f-all">ALL</button>
+    <button class="chip" data-f="active" id="f-active">ACTIVE</button>
+    <button class="chip" data-f="daily" id="f-daily">⟳ DAILY</button>
+    <button class="chip" data-f="done" id="f-done">DONE</button>
+    <button class="chip danger" id="clearDone">× CLEAR DONE</button>
+  </div>
+
+  <div class="list">
+    <ul id="list"></ul>
+    <div class="empty" id="empty">
+      <span id="emptyText">> no tasks loaded</span> <span class="blink">_</span>
+    </div>
+  </div>
+
+  <footer id="footer">
+    <b>//</b> LOCAL-ONLY · SAVED IN BROWSER · <b>todo_with_saki</b> DESKTOP EDITION
+  </footer>
+</div>
+<div class="watermark">made by izumik</div>
+
+<div class="desktop-pet-shell" id="desktopPetShell" hidden>
+  <div class="desktop-pet-bubble" id="desktopPetBubble"></div>
+  <div class="desktop-pet-stage">
+    <button class="desktop-pet-restore" id="desktopPetRestore" type="button" title="Restore">↗</button>
+    <svg class="desktop-pet-sprite" id="desktopPetSvg" viewBox="0 0 152 144" shape-rendering="crispEdges"
+         xmlns="http://www.w3.org/2000/svg" aria-label="Desktop pet"></svg>
+    <img class="desktop-pet-img" id="desktopPetImg" alt="Desktop pet" hidden />
+  </div>
+</div>
+
+<div class="overlay" id="settingsModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-head">
+      <b id="settingsTitle">SETTINGS</b>
+      <button class="m-btn" id="settingsClose" type="button">CLOSE</button>
+    </div>
+    <div class="modal-body">
+      <section class="cfg-block">
+        <h3 id="cfgGeneralTitle">GENERAL</h3>
+        <label class="cfg-field" for="cfgLang">
+          <span id="cfgLangLabel">language</span>
+          <select id="cfgLang">
+            <option value="en">English</option>
+            <option value="zh">中文</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+            <option value="de">Deutsch</option>
+            <option value="ru">Русский</option>
+            <option value="fr">Français</option>
+          </select>
+        </label>
+      </section>
+      <section class="cfg-block">
+        <h3 id="cfgDesktopTitle">DESKTOP</h3>
+        <label class="switch-row" for="cfgStartup">
+          <span id="cfgStartupLabel">launch on startup</span>
+          <input type="checkbox" id="cfgStartup" />
+        </label>
+        <div class="cfg-hint" id="cfgStartupHint">Only available in desktop build.</div>
+      </section>
+      <section class="cfg-block">
+        <h3 id="cfgAiTitle">AI ASSISTANT</h3>
+        <label class="switch-row" for="cfgAiEnabled">
+          <span id="cfgAiEnabledLabel">enable help + ask</span>
+          <input type="checkbox" id="cfgAiEnabled" />
+        </label>
+        <label class="cfg-field" for="cfgApiKey">
+          <span id="cfgApiKeyLabel">api key</span>
+          <input id="cfgApiKey" type="password" autocomplete="off" placeholder="sk-..." />
+        </label>
+        <label class="cfg-field" for="cfgApiUrl">
+          <span id="cfgApiUrlLabel">api url (chat completions)</span>
+          <input id="cfgApiUrl" type="text" autocomplete="off" placeholder="https://api.openai.com/v1/chat/completions" />
+        </label>
+        <label class="cfg-field" for="cfgModel">
+          <span id="cfgModelLabel">model</span>
+          <input id="cfgModel" type="text" autocomplete="off" placeholder="gpt-4o-mini" />
+        </label>
+        <div class="cfg-hint" id="cfgPromptHint">System prompt file: ai_system_prompt.txt / ai_system_prompt.md</div>
+      </section>
+    </div>
+    <div class="modal-actions">
+      <button class="m-btn" id="settingsCancel" type="button">CANCEL</button>
+      <button class="m-btn primary" id="settingsSave" type="button">SAVE</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="editModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <div class="modal-head">
+      <b id="editTitle">EDIT TASK</b>
+      <button class="m-btn" id="editClose" type="button">CLOSE</button>
+    </div>
+    <form class="edit-form" id="editForm" autocomplete="off">
+      <label class="cfg-field" for="editText">
+        <span id="editTaskLabel">task</span>
+        <input id="editText" maxlength="120" />
+      </label>
+      <div class="edit-grid">
+        <label class="cfg-field" for="editTag">
+          <span id="editTagLabel">tag</span>
+          <input id="editTag" maxlength="16" />
+        </label>
+        <label class="cfg-field" for="editPri">
+          <span id="editPriLabel">priority</span>
+          <select id="editPri">
+            <option value="low">LOW</option>
+            <option value="med">MED</option>
+            <option value="high">HIGH</option>
+          </select>
+        </label>
+        <label class="cfg-field" for="editStartAt">
+          <span id="editStartAtLabel">start time / deadline</span>
+          <input id="editStartAt" type="datetime-local" step="60" />
+        </label>
+      </div>
+      <label class="edit-daily" for="editDaily">
+        <input type="checkbox" id="editDaily" />
+        <span id="editDailyLabel">daily task</span>
+      </label>
+      <div class="modal-actions">
+        <button class="m-btn" id="editCancel" type="button">CANCEL</button>
+        <button class="m-btn primary" id="editSave" type="submit">SAVE</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const DESKTOP_PET_MODE = new URLSearchParams(location.search).get('desktopPet') === '1';
+if(DESKTOP_PET_MODE){
+  document.documentElement.classList.add('desktop-pet-mode');
+  document.body.classList.add('desktop-pet-mode');
+}
+
+/* =========================================================
+   Saki mascot — 5 expressions.
+   19-col × 18-row grid, 8px cells.
+   Glyphs: . empty  # body  X outline  E eye-white
+           P pupil  M mouth  G sparkle/glow
+   ========================================================= */
+const BODY_TOP = [
+  "........X.X........",
+  ".......X###X.......",
+  ".....XX#####XX.....",
+  "...XX#########XX..."
+];
+const BODY_BOT = [
+  "..X#############X..",
+  ".X###############X.",
+  ".X###############X.",
+  ".X######___######X.",
+  "..X####_____####X..",
+  "...X###########X...",
+  "....XX##...##XX....",
+  ".....XXX...XXX....."
+];
+const FACES = {
+  idle: [
+    "..X##EEE###EEE##X..",
+    "..X##EPE###EPE##X..",
+    "..X#############X..",
+    "..X#####MMM#####X..",
+    "..X####MMMMM####X..",
+    "..X#############X.."
+  ],
+  happy: [
+    "..X#############X..",
+    "..X###P#####P###X..",
+    "..X##PPP###PPP##X..",
+    "..X####M###M####X..",
+    "..X#####MMM#####X..",
+    "..X####MMMMM####X.."
+  ],
+  busy: [
+    "..X#############X..",
+    "..XPPPPP###PPPPPX..",
+    "..XPPPPP###PPPPPX..",
+    "..X#####MMM#####X..",
+    "..X######M######X..",
+    "..X#############X.."
+  ],
+  done: [
+    "..X###G#####G###X..",
+    "..X##GGG###GGG##X..",
+    "..X###G#####G###X..",
+    "..X#####MMM#####X..",
+    "..X####MMMMM####X..",
+    "..X#############X.."
+  ],
+  sleepy: [
+    "..X#############X..",
+    "..X###MMM###MMM#X..",
+    "..X#############X..",
+    "..X######M######X..",
+    "..X#####MMM#####X..",
+    "..X#############X.."
+  ]
+};
+function spriteFor(expr){
+  return [...BODY_TOP, ...FACES[expr] || FACES.idle, ...BODY_BOT];
+}
+const COLORS = {
+  "#":"#d97757", "o":"#a84d30", "_":"#f0d9bf",
+  "E":"#faf4e7", "P":"#2b2622", "M":"#2b2622",
+  "G":"#ff9e6d", "X":"#2b2622"
+};
+
+let currentExpr = 'idle';
+let exprOverride = null;
+let exprTimer = null;
+const $petSvgEl = document.getElementById('pet');
+const $petImgEl = document.getElementById('petImg');
+const $desktopPetShell = document.getElementById('desktopPetShell');
+const $desktopPetSvg = document.getElementById('desktopPetSvg');
+const $desktopPetImg = document.getElementById('desktopPetImg');
+const $desktopPetBubble = document.getElementById('desktopPetBubble');
+const $desktopPetRestore = document.getElementById('desktopPetRestore');
+
+/* External pet image support:
+   1) Query param: ?pet=<image-url-or-path>
+   2) localStorage: todo_with_saki.pet.image = "<image-url-or-path>"
+   3) Folder fallback: ./assets/pet/{idle|happy|busy|done|sleepy}.png or mascot.png */
+const PET_IMAGE_KEY = "todo_with_saki.pet.image";
+const LEGACY_PET_IMAGE_KEYS = ["todo.pet.image"];
+const LEGACY_PET_IMAGE = LEGACY_PET_IMAGE_KEYS.map(k => localStorage.getItem(k)).find(Boolean) || "";
+if(!localStorage.getItem(PET_IMAGE_KEY) && LEGACY_PET_IMAGE){
+  localStorage.setItem(PET_IMAGE_KEY, LEGACY_PET_IMAGE);
+}
+const PET_EXTERNAL_SINGLE = (
+  new URLSearchParams(location.search).get('pet') ||
+  localStorage.getItem(PET_IMAGE_KEY) ||
+  LEGACY_PET_IMAGE ||
+  ''
+).trim();
+const PET_EXTERNAL_DIR = './assets/pet';
+const PET_EXTERNAL_EXTS = ['png', 'gif', 'webp', 'jpg', 'jpeg', 'svg'];
+const petSourceCache = new Map();
+
+function getPetNode(){
+  return ($petImgEl && !$petImgEl.hidden) ? $petImgEl : $petSvgEl;
+}
+
+function petCandidates(expr){
+  if(PET_EXTERNAL_SINGLE) return [PET_EXTERNAL_SINGLE];
+  const dir = PET_EXTERNAL_DIR.replace(/\/+$/,'');
+  const names = [expr, 'mascot'];
+  if(expr !== 'idle') names.push('idle');
+  const list = [];
+  for(const name of names){
+    for(const extRaw of PET_EXTERNAL_EXTS){
+      const ext = String(extRaw || '').replace(/^\./,'').trim();
+      if(!ext) continue;
+      list.push(`${dir}/${name}.${ext}`);
+    }
+  }
+  return [...new Set(list)];
+}
+
+function paintSpriteSvg(svgEl, expr){
+  if(!svgEl) return;
+  svgEl.innerHTML = "";
+  const S = 8;
+  const rows = spriteFor(expr);
+  for(let y=0;y<rows.length;y++){
+    for(let x=0;x<rows[y].length;x++){
+      const c = rows[y][x];
+      if(c === '.') continue;
+      const color = COLORS[c] || '#000';
+      const r = document.createElementNS("http://www.w3.org/2000/svg","rect");
+      r.setAttribute("x", x*S);
+      r.setAttribute("y", y*S);
+      r.setAttribute("width", S);
+      r.setAttribute("height", S);
+      r.setAttribute("fill", color);
+      if(c==="G") r.setAttribute("opacity","0.9");
+      svgEl.appendChild(r);
+    }
+  }
+}
+
+function drawSpritePet(expr){
+  paintSpriteSvg($petSvgEl, expr);
+}
+
+function showSpritePet(expr){
+  if($petImgEl) $petImgEl.hidden = true;
+  $petSvgEl.hidden = false;
+  drawSpritePet(expr);
+}
+
+function showExternalPet(src, fallbacks){
+  if(!$petImgEl) return;
+  const rest = [...fallbacks];
+  $petImgEl.onload = ()=>{ petSourceCache.set(src, true); };
+  $petImgEl.onerror = ()=>{
+    petSourceCache.set(src, false);
+    const next = rest.shift();
+    if(next){
+      showExternalPet(next, rest);
+      return;
+    }
+    showSpritePet(currentExpr || 'idle');
+  };
+  $petSvgEl.hidden = true;
+  $petImgEl.hidden = false;
+  $petImgEl.src = src;
+}
+
+function tryExternalPet(expr){
+  if(!$petImgEl) return false;
+  const candidates = petCandidates(expr);
+  const knownGood = candidates.find(src => petSourceCache.get(src) === true);
+  if(knownGood){
+    showExternalPet(knownGood, []);
+    return true;
+  }
+  const next = candidates.find(src => petSourceCache.get(src) !== false);
+  if(!next) return false;
+  showExternalPet(next, candidates.filter(src => src !== next));
+  return true;
+}
+
+function buildPet(expr){
+  expr = expr || 'idle';
+  if(!tryExternalPet(expr)) showSpritePet(expr);
+}
+buildPet('idle');
+
+/* =========================================================
+   i18n
+   ========================================================= */
+const I18N_EN = {
+  appTitle: "todo_with_saki // desktop widget",
+  subtitle: "v2.0 — desktop edition",
+  total:"TOTAL", done:"DONE", left:"LEFT", rate:"RATE",
+  status:"STATUS", taskGrid:"TASK.GRID", pet:"SAKI.PET",
+  inputPh:"> new task... (press ENTER)",
+  tagPh:"tag (optional)",
+  priLow:"⠂ LOW", priMed:"⠒ MED", priHigh:"⠶ HIGH",
+  priTag:{ low:"LOW", med:"MED", high:"HIGH" },
+  helpBtn:"HELP", editBtn:"EDIT",
+  daily:"⟳ DAILY", add:"+ ADD", del:"DEL",
+  fAll:"ALL", fActive:"ACTIVE", fDaily:"⟳ DAILY", fDone:"DONE",
+  clearDone:"× CLEAR DONE",
+  emptyText:"> no tasks loaded",
+  footer:'LOCAL-ONLY · SAVED IN BROWSER · <b>todo_with_saki</b> DESKTOP EDITION',
+  pinTitle:"Always on top (desktop app only)",
+  pinDesktop:"pin works in the desktop build.",
+  pinned:"pinned on top.", unpinned:"unpinned.",
+  noClear:"nothing to clear.",
+  clearConfirm: n => `Clear ${n} completed task(s)? Daily tasks are kept.`,
+  delDaily: t => `Delete daily task "${t}"? This removes it entirely.`,
+  dailyAdded:"daily ritual added.",
+  taskAdded:"task queued. go go go.",
+  hi:"hi! type a task above.",
+  startAtTitle:"Start time / deadline (optional)",
+  dailyTitle:"Daily task — resets to undone each new day",
+  dueLabel:"DUE",
+  winClose:"Close", winMin:"Minimize", winMax:"Maximize",
+  settingsTitle:"SETTINGS",
+  settingsClose:"CLOSE",
+  settingsCancel:"CANCEL",
+  settingsSave:"SAVE",
+  settingsBtnTitle:"Settings",
+  cfgGeneralTitle:"GENERAL",
+  cfgLangLabel:"language",
+  cfgDesktopTitle:"DESKTOP",
+  cfgStartupLabel:"launch on startup",
+  cfgAiTitle:"AI ASSISTANT",
+  cfgAiEnabledLabel:"enable help + ask",
+  cfgApiKeyLabel:"api key",
+  cfgApiUrlLabel:"api url (chat completions)",
+  cfgModelLabel:"model",
+  cfgPromptHint:"System prompt file",
+  startupHintDesktopOnly:"Only available in desktop build.",
+  startupHintAvailable:"Open app automatically after system login.",
+  startupHintReadFail:"Failed to read startup status.",
+  startupSetFail:"Failed to update startup option.",
+  desktopPetRestoreTitle:"Restore todo_with_saki",
+  desktopPetBoot:"background mode on.",
+  desktopPetTask: task => `Todo check: ${task}`,
+  desktopPetUrgent: task => `Urgent: ${task}`,
+  desktopPetHigh: task => `High priority: ${task}`,
+  desktopPetWork:["finish one todo.","small step, now.","work boost!","protect your focus."],
+  desktopPetRest:["remember to rest.","stretch a little.","drink water.","eyes off screen soon."],
+  settingsSaved:"Settings saved.",
+  editTitle:"EDIT TASK",
+  editClose:"CLOSE",
+  editTaskLabel:"task",
+  editTagLabel:"tag",
+  editPriLabel:"priority",
+  editStartAtLabel:"start time / deadline",
+  editDailyLabel:"daily task",
+  editCancel:"CANCEL",
+  editSave:"SAVE",
+  taskUpdated:"Task updated.",
+  aiAskBtn:"ASK",
+  aiInputPh:"ask selected task...",
+  aiNeedEnable:"Enable AI help in CFG first.",
+  aiNeedApiKey:"Please set API key in CFG.",
+  aiNeedTask:"Click HELP on a task first.",
+  aiRequestFailed:"AI request failed.",
+  aiRequestFailedCheck:"AI request failed. Check settings.",
+  aiTargetNone:"AI target: none (click HELP on a task)",
+  aiTargetPrefix:"AI target",
+  aiTargetDue:"due",
+  aiStarter: task => `Please analyze this task and suggest the first concrete action: ${task}`,
+  aiReplyLanguageInstruction:"Respond in English.",
+  reminderOverdue: span => `overdue by ${span}`,
+  reminderDueIn: span => `due in ${span}`,
+  reminderText: (task, rel, dueAt) => `Priority reminder: "${task}" is ${rel} (at ${dueAt}).`,
+  moods:{
+    idle:  ["ready when you are.","standing by...","what's on deck?","// awaiting input"],
+    busy:  ["big queue detected.","lots to do — focus!","one at a time. go.","you got this."],
+    happy: ["nice! +1 task down.","progress logged.","keep the streak up.","critical hit!"],
+    done:  ["all clear. rest up.","inbox ZERO achieved.","★ mission complete ★","nothing pending. nice."],
+    empty: ["queue is empty.","add a task to begin.","// no ops pending","type something above."],
+    daily: ["daily rituals loaded.","streak mode engaged.","routine > willpower."]
+  }
+};
+
+const I18N = {
+  en: { ...I18N_EN },
+  zh: {
+    ...I18N_EN,
+    appTitle:"todo_with_saki // 桌面小组件",
+    subtitle:"v2.0 — 桌面版",
+    total:"总计", done:"完成", left:"剩余", rate:"进度",
+    status:"状态", taskGrid:"任务列表",
+    inputPh:"> 输入新任务…（按回车）",
+    tagPh:"标签（可选）",
+    priLow:"⠂ 低", priMed:"⠒ 中", priHigh:"⠶ 高",
+    priTag:{ low:"低", med:"中", high:"高" },
+    helpBtn:"帮助", editBtn:"编辑",
+    daily:"⟳ 每日", add:"+ 添加", del:"删除",
+    fAll:"全部", fActive:"进行中", fDaily:"⟳ 每日", fDone:"已完成",
+    clearDone:"× 清除已完成",
+    emptyText:"> 没有任务",
+    footer:'仅本地 · 浏览器存储 · <b>todo_with_saki</b> 桌面版',
+    pinTitle:"置顶（仅桌面版）",
+    pinDesktop:"置顶仅在桌面版可用。",
+    pinned:"已置顶。", unpinned:"已取消置顶。",
+    noClear:"没有可清除的任务。",
+    clearConfirm: n => `清除 ${n} 个已完成任务？每日任务将保留。`,
+    delDaily: t => `删除每日任务 "${t}"？将完全移除。`,
+    dailyAdded:"每日任务已添加。",
+    taskAdded:"任务已添加，加油！",
+    hi:"你好！在上方输入任务。",
+    startAtTitle:"开始时间 / 截止时间（可选）",
+    dailyTitle:"每日任务 — 每天自动重置",
+    dueLabel:"截止",
+    winClose:"关闭", winMin:"最小化", winMax:"最大化",
+    settingsTitle:"设置",
+    settingsClose:"关闭",
+    settingsCancel:"取消",
+    settingsSave:"保存",
+    settingsBtnTitle:"设置",
+    cfgGeneralTitle:"通用",
+    cfgLangLabel:"语言",
+    cfgDesktopTitle:"桌面",
+    cfgStartupLabel:"开机自启",
+    cfgAiTitle:"AI 助手",
+    cfgAiEnabledLabel:"启用 HELP/提问",
+    cfgApiKeyLabel:"API 密钥",
+    cfgApiUrlLabel:"API 地址（chat completions）",
+    cfgModelLabel:"模型",
+    cfgPromptHint:"系统提示词文件",
+    startupHintDesktopOnly:"仅桌面版可用。",
+    startupHintAvailable:"系统登录后自动启动应用。",
+    startupHintReadFail:"读取开机自启状态失败。",
+    startupSetFail:"开机自启设置失败。",
+    desktopPetRestoreTitle:"恢复 todo_with_saki",
+    desktopPetBoot:"后台模式启动。",
+    desktopPetTask: task => `待办提醒：${task}`,
+    desktopPetUrgent: task => `紧迫事项：${task}`,
+    desktopPetHigh: task => `高优先级：${task}`,
+    desktopPetWork:["先完成一个待办。","迈出一小步。","工作加油！","保持专注。"],
+    desktopPetRest:["记得休息一下。","伸展一下身体。","喝口水吧。","眼睛也要放松。"],
+    settingsSaved:"设置已保存。",
+    editTitle:"编辑任务",
+    editClose:"关闭",
+    editTaskLabel:"任务",
+    editTagLabel:"标签",
+    editPriLabel:"优先级",
+    editStartAtLabel:"开始时间 / 截止时间",
+    editDailyLabel:"每日任务",
+    editCancel:"取消",
+    editSave:"保存",
+    taskUpdated:"任务已更新。",
+    aiAskBtn:"发送",
+    aiInputPh:"继续提问...",
+    aiNeedEnable:"先在 CFG 开启 AI 帮助。",
+    aiNeedApiKey:"先填写 API Key。",
+    aiNeedTask:"先点任务上的 HELP，再提问。",
+    aiRequestFailed:"AI 请求失败。",
+    aiRequestFailedCheck:"AI 请求失败，请检查设置。",
+    aiTargetNone:"AI目标：未选择（在任务上点击 HELP）",
+    aiTargetPrefix:"AI目标",
+    aiTargetDue:"截止",
+    aiStarter: task => `请先分析这个任务，并给我一个可执行的第一步：${task}`,
+    aiReplyLanguageInstruction:"请使用简体中文回答。",
+    reminderOverdue: span => `已超时 ${span}`,
+    reminderDueIn: span => `${span} 后截止`,
+    reminderText: (task, rel, dueAt) => `优先处理：${task}（${rel}，${dueAt}）`,
+    moods:{
+      idle:  ["准备就绪。","待命中…","接下来？","// 等待输入"],
+      busy:  ["任务很多！","专注！一个个来。","加油！","你可以的。"],
+      happy: ["做得好！+1","进度已更新。","继续保持！","暴击！"],
+      done:  ["全部完成，休息吧。","零待办！","★ 任务完成 ★","太棒了。"],
+      empty: ["队列为空。","添加任务吧。","// 无待办","在上方输入。"],
+      daily: ["每日任务已载入。","习惯模式。","坚持 > 动力。"]
+    }
+  },
+  ja: {
+    ...I18N_EN,
+    appTitle:"todo_with_saki // デスクトップウィジェット",
+    subtitle:"v2.0 — デスクトップ版",
+    total:"合計", done:"完了", left:"残り", rate:"進捗",
+    status:"状態", taskGrid:"タスクリスト",
+    inputPh:"> 新しいタスクを入力…（Enter）",
+    tagPh:"タグ（任意）",
+    priLow:"⠂ 低", priMed:"⠒ 中", priHigh:"⠶ 高",
+    priTag:{ low:"低", med:"中", high:"高" },
+    helpBtn:"HELP", editBtn:"編集",
+    daily:"⟳ 毎日", add:"+ 追加", del:"削除",
+    fAll:"すべて", fActive:"進行中", fDaily:"⟳ 毎日", fDone:"完了",
+    clearDone:"× 完了を削除",
+    emptyText:"> タスクなし",
+    footer:'ローカル保存 · ブラウザ保存 · <b>todo_with_saki</b> デスクトップ版',
+    pinTitle:"常に手前（デスクトップのみ）",
+    pinDesktop:"ピン留めはデスクトップ版のみ対応。",
+    pinned:"最前面に固定しました。", unpinned:"固定を解除しました。",
+    noClear:"削除できる完了タスクはありません。",
+    clearConfirm: n => `完了タスク ${n} 件を削除しますか？毎日タスクは残ります。`,
+    delDaily: t => `毎日タスク「${t}」を削除しますか？完全に削除されます。`,
+    dailyAdded:"毎日タスクを追加しました。",
+    taskAdded:"タスクを追加しました。がんばろう！",
+    hi:"こんにちは。上でタスクを入力してください。",
+    startAtTitle:"開始時間 / 締切（任意）",
+    dailyTitle:"毎日タスク — 日付が変わると未完了に戻る",
+    dueLabel:"期限",
+    winClose:"閉じる", winMin:"最小化", winMax:"最大化",
+    settingsTitle:"設定",
+    settingsClose:"閉じる",
+    settingsCancel:"キャンセル",
+    settingsSave:"保存",
+    settingsBtnTitle:"設定",
+    cfgGeneralTitle:"一般",
+    cfgLangLabel:"言語",
+    cfgDesktopTitle:"デスクトップ",
+    cfgStartupLabel:"起動時に自動開始",
+    cfgAiTitle:"AI アシスタント",
+    cfgAiEnabledLabel:"HELP/質問を有効化",
+    cfgApiKeyLabel:"APIキー",
+    cfgApiUrlLabel:"API URL（chat completions）",
+    cfgModelLabel:"モデル",
+    cfgPromptHint:"システムプロンプトファイル",
+    startupHintDesktopOnly:"デスクトップ版でのみ利用可能。",
+    startupHintAvailable:"ログイン時に自動起動します。",
+    startupHintReadFail:"自動起動状態の取得に失敗しました。",
+    startupSetFail:"自動起動の設定に失敗しました。",
+    desktopPetRestoreTitle:"todo_with_saki を戻す",
+    desktopPetBoot:"バックグラウンド中。",
+    desktopPetTask: task => `TODO確認：${task}`,
+    desktopPetUrgent: task => `急ぎ：${task}`,
+    desktopPetHigh: task => `優先度高：${task}`,
+    desktopPetWork:["TODOを1つ片付けよう。","小さく進めよう。","仕事ファイト！","集中を守ろう。"],
+    desktopPetRest:["少し休もう。","軽く伸びよう。","水分補給を。","目を休ませて。"],
+    settingsSaved:"設定を保存しました。",
+    editTitle:"タスク編集",
+    editClose:"閉じる",
+    editTaskLabel:"タスク",
+    editTagLabel:"タグ",
+    editPriLabel:"優先度",
+    editStartAtLabel:"開始時間 / 締切",
+    editDailyLabel:"毎日タスク",
+    editCancel:"キャンセル",
+    editSave:"保存",
+    taskUpdated:"タスクを更新しました。",
+    aiAskBtn:"送信",
+    aiInputPh:"追加で質問...",
+    aiNeedEnable:"CFGでAI機能を有効にしてください。",
+    aiNeedApiKey:"CFGでAPIキーを設定してください。",
+    aiNeedTask:"先にタスクのHELPをクリックしてください。",
+    aiRequestFailed:"AIリクエストに失敗しました。",
+    aiTargetNone:"AI対象：未選択（タスクのHELPをクリック）",
+    aiTargetPrefix:"AI対象",
+    aiTargetDue:"期限",
+    aiStarter: task => `このタスクを分析し、最初の具体的な一歩を提案してください：${task}`,
+    aiReplyLanguageInstruction:"日本語で回答してください。"
+  },
+  ko: {
+    ...I18N_EN,
+    appTitle:"todo_with_saki // 데스크톱 위젯",
+    subtitle:"v2.0 — 데스크톱 버전",
+    total:"전체", done:"완료", left:"남음", rate:"진행",
+    status:"상태", taskGrid:"작업 목록",
+    inputPh:"> 새 작업 입력... (Enter)",
+    tagPh:"태그 (선택)",
+    priLow:"⠂ 낮음", priMed:"⠒ 보통", priHigh:"⠶ 높음",
+    priTag:{ low:"낮음", med:"보통", high:"높음" },
+    helpBtn:"도움", editBtn:"편집",
+    daily:"⟳ 매일", add:"+ 추가", del:"삭제",
+    fAll:"전체", fActive:"진행중", fDaily:"⟳ 매일", fDone:"완료",
+    clearDone:"× 완료 삭제",
+    emptyText:"> 작업 없음",
+    footer:'로컬 전용 · 브라우저 저장 · <b>todo_with_saki</b> 데스크톱 버전',
+    pinTitle:"항상 위 (데스크톱 전용)",
+    pinDesktop:"핀 기능은 데스크톱 빌드에서만 동작합니다.",
+    pinned:"항상 위로 고정됨.", unpinned:"고정 해제됨.",
+    noClear:"삭제할 완료 작업이 없습니다.",
+    clearConfirm: n => `완료된 작업 ${n}개를 삭제할까요? 매일 작업은 유지됩니다.`,
+    delDaily: t => `매일 작업 "${t}"를 삭제할까요? 완전히 제거됩니다.`,
+    dailyAdded:"매일 작업이 추가되었습니다.",
+    taskAdded:"작업이 추가되었습니다. 화이팅!",
+    hi:"안녕하세요! 위에서 작업을 입력하세요.",
+    startAtTitle:"시작 시간 / 마감 시간 (선택)",
+    dailyTitle:"매일 작업 — 날짜가 바뀌면 미완료로 초기화",
+    dueLabel:"마감",
+    winClose:"닫기", winMin:"최소화", winMax:"최대화",
+    settingsTitle:"설정",
+    settingsClose:"닫기",
+    settingsCancel:"취소",
+    settingsSave:"저장",
+    settingsBtnTitle:"설정",
+    cfgGeneralTitle:"일반",
+    cfgLangLabel:"언어",
+    cfgDesktopTitle:"데스크톱",
+    cfgStartupLabel:"시작 시 자동 실행",
+    cfgAiTitle:"AI 도우미",
+    cfgAiEnabledLabel:"HELP/질문 활성화",
+    cfgApiKeyLabel:"API 키",
+    cfgApiUrlLabel:"API URL (chat completions)",
+    cfgModelLabel:"모델",
+    cfgPromptHint:"시스템 프롬프트 파일",
+    startupHintDesktopOnly:"데스크톱 빌드에서만 사용 가능.",
+    startupHintAvailable:"로그인 후 앱 자동 실행.",
+    startupHintReadFail:"자동 실행 상태 읽기 실패.",
+    startupSetFail:"자동 실행 설정 실패.",
+    desktopPetRestoreTitle:"todo_with_saki 복원",
+    desktopPetBoot:"백그라운드 모드.",
+    desktopPetTask: task => `할 일 확인: ${task}`,
+    desktopPetUrgent: task => `긴급: ${task}`,
+    desktopPetHigh: task => `높은 우선순위: ${task}`,
+    desktopPetWork:["할 일 하나 끝내기.","작게 한 걸음.","일 화이팅!","집중을 지켜요."],
+    desktopPetRest:["잠깐 쉬세요.","가볍게 스트레칭.","물 한 모금.","눈도 쉬게 해요."],
+    settingsSaved:"설정이 저장되었습니다.",
+    editTitle:"작업 편집",
+    editClose:"닫기",
+    editTaskLabel:"작업",
+    editTagLabel:"태그",
+    editPriLabel:"우선순위",
+    editStartAtLabel:"시작 시간 / 마감 시간",
+    editDailyLabel:"매일 작업",
+    editCancel:"취소",
+    editSave:"저장",
+    taskUpdated:"작업이 업데이트되었습니다.",
+    aiAskBtn:"전송",
+    aiInputPh:"추가 질문...",
+    aiNeedEnable:"CFG에서 AI 도움말을 먼저 켜세요.",
+    aiNeedApiKey:"CFG에서 API 키를 먼저 입력하세요.",
+    aiNeedTask:"먼저 작업의 HELP를 클릭하세요.",
+    aiRequestFailed:"AI 요청 실패.",
+    aiTargetNone:"AI 대상: 없음 (작업의 HELP 클릭)",
+    aiTargetPrefix:"AI 대상",
+    aiTargetDue:"마감",
+    aiStarter: task => `이 작업을 분석하고 바로 실행할 첫 단계를 제안해 주세요: ${task}`,
+    aiReplyLanguageInstruction:"한국어로 답변해 주세요."
+  },
+  de: {
+    ...I18N_EN,
+    appTitle:"todo_with_saki // Desktop-Widget",
+    subtitle:"v2.0 — Desktop-Version",
+    total:"GESAMT", done:"ERLEDIGT", left:"OFFEN", rate:"FORTSCHRITT",
+    status:"STATUS", taskGrid:"AUFGABEN",
+    inputPh:"> neue Aufgabe... (ENTER)",
+    tagPh:"Tag (optional)",
+    priLow:"⠂ NIEDRIG", priMed:"⠒ MITTEL", priHigh:"⠶ HOCH",
+    priTag:{ low:"NIEDRIG", med:"MITTEL", high:"HOCH" },
+    helpBtn:"HILFE", editBtn:"BEARB.",
+    daily:"⟳ TÄGLICH", add:"+ HINZU", del:"LÖSCHEN",
+    fAll:"ALLE", fActive:"AKTIV", fDaily:"⟳ TÄGLICH", fDone:"ERLEDIGT",
+    clearDone:"× ERLEDIGTE LÖSCHEN",
+    emptyText:"> keine Aufgaben",
+    footer:'NUR LOKAL · IM BROWSER GESPEICHERT · <b>todo_with_saki</b> DESKTOP',
+    pinTitle:"Immer im Vordergrund (nur Desktop)",
+    pinDesktop:"Pin funktioniert nur in der Desktop-Version.",
+    pinned:"oben angeheftet.", unpinned:"Anheften aufgehoben.",
+    noClear:"nichts zu löschen.",
+    clearConfirm: n => `${n} erledigte Aufgabe(n) löschen? Tägliche Aufgaben bleiben erhalten.`,
+    delDaily: t => `Tägliche Aufgabe "${t}" löschen? Sie wird vollständig entfernt.`,
+    dailyAdded:"tägliche Aufgabe hinzugefügt.",
+    taskAdded:"Aufgabe hinzugefügt. Weiter so!",
+    hi:"Hi! Gib oben eine Aufgabe ein.",
+    startAtTitle:"Startzeit / Deadline (optional)",
+    dailyTitle:"Tägliche Aufgabe — wird täglich zurückgesetzt",
+    dueLabel:"FÄLLIG",
+    winClose:"Schließen", winMin:"Minimieren", winMax:"Maximieren",
+    settingsTitle:"EINSTELLUNGEN",
+    settingsClose:"SCHLIESSEN",
+    settingsCancel:"ABBRECHEN",
+    settingsSave:"SPEICHERN",
+    settingsBtnTitle:"Einstellungen",
+    cfgGeneralTitle:"ALLGEMEIN",
+    cfgLangLabel:"Sprache",
+    cfgDesktopTitle:"DESKTOP",
+    cfgStartupLabel:"Beim Start automatisch öffnen",
+    cfgAiTitle:"AI ASSISTENT",
+    cfgAiEnabledLabel:"HELP/Fragen aktivieren",
+    cfgApiKeyLabel:"API-Schlüssel",
+    cfgApiUrlLabel:"API-URL (chat completions)",
+    cfgModelLabel:"Modell",
+    cfgPromptHint:"System-Prompt-Datei",
+    startupHintDesktopOnly:"Nur in der Desktop-Version verfügbar.",
+    startupHintAvailable:"App nach Login automatisch starten.",
+    startupHintReadFail:"Autostart-Status konnte nicht gelesen werden.",
+    startupSetFail:"Autostart konnte nicht gesetzt werden.",
+    desktopPetRestoreTitle:"todo_with_saki wiederherstellen",
+    desktopPetBoot:"Hintergrundmodus aktiv.",
+    desktopPetTask: task => `Todo prüfen: ${task}`,
+    desktopPetUrgent: task => `Dringend: ${task}`,
+    desktopPetHigh: task => `Hohe Priorität: ${task}`,
+    desktopPetWork:["eine Aufgabe erledigen.","ein kleiner Schritt.","weiter so bei der Arbeit!","Fokus schützen."],
+    desktopPetRest:["Denk an eine Pause.","Kurz strecken.","Wasser trinken.","Augen kurz entspannen."],
+    settingsSaved:"Einstellungen gespeichert.",
+    editTitle:"AUFGABE BEARBEITEN",
+    editClose:"SCHLIESSEN",
+    editTaskLabel:"Aufgabe",
+    editTagLabel:"Tag",
+    editPriLabel:"Priorität",
+    editStartAtLabel:"Startzeit / Deadline",
+    editDailyLabel:"Tägliche Aufgabe",
+    editCancel:"ABBRECHEN",
+    editSave:"SPEICHERN",
+    taskUpdated:"Aufgabe aktualisiert.",
+    aiAskBtn:"SENDEN",
+    aiInputPh:"Nachfrage eingeben...",
+    aiNeedEnable:"Aktiviere zuerst AI-Hilfe in CFG.",
+    aiNeedApiKey:"Bitte API-Schlüssel in CFG setzen.",
+    aiNeedTask:"Bitte zuerst HELP bei einer Aufgabe klicken.",
+    aiRequestFailed:"AI-Anfrage fehlgeschlagen.",
+    aiTargetNone:"AI-Ziel: keines (HELP bei Aufgabe klicken)",
+    aiTargetPrefix:"AI-Ziel",
+    aiTargetDue:"fällig",
+    aiStarter: task => `Analysiere diese Aufgabe und schlage den ersten konkreten Schritt vor: ${task}`,
+    aiReplyLanguageInstruction:"Bitte antworte auf Deutsch."
+  },
+  ru: {
+    ...I18N_EN,
+    appTitle:"todo_with_saki // Десктоп-виджет",
+    subtitle:"v2.0 — десктоп-версия",
+    total:"ВСЕГО", done:"ГОТОВО", left:"ОСТАЛОСЬ", rate:"ПРОГРЕСС",
+    status:"СТАТУС", taskGrid:"СПИСОК ЗАДАЧ",
+    inputPh:"> новая задача... (ENTER)",
+    tagPh:"тег (опционально)",
+    priLow:"⠂ НИЗКИЙ", priMed:"⠒ СРЕДНИЙ", priHigh:"⠶ ВЫСОКИЙ",
+    priTag:{ low:"НИЗКИЙ", med:"СРЕДНИЙ", high:"ВЫСОКИЙ" },
+    helpBtn:"ПОМОЩЬ", editBtn:"ПРАВКА",
+    daily:"⟳ ЕЖЕДНЕВНО", add:"+ ДОБАВИТЬ", del:"УДАЛИТЬ",
+    fAll:"ВСЕ", fActive:"АКТИВНЫЕ", fDaily:"⟳ ЕЖЕДНЕВНО", fDone:"ГОТОВО",
+    clearDone:"× ОЧИСТИТЬ ГОТОВЫЕ",
+    emptyText:"> задач нет",
+    footer:'ТОЛЬКО ЛОКАЛЬНО · СОХРАНЕНО В БРАУЗЕРЕ · <b>todo_with_saki</b> DESKTOP',
+    pinTitle:"Поверх всех окон (только desktop)",
+    pinDesktop:"Закрепление работает только в desktop-версии.",
+    pinned:"закреплено поверх.", unpinned:"закрепление снято.",
+    noClear:"нечего очищать.",
+    clearConfirm: n => `Удалить ${n} выполненных задач? Ежедневные останутся.`,
+    delDaily: t => `Удалить ежедневную задачу "${t}"? Она будет удалена полностью.`,
+    dailyAdded:"ежедневная задача добавлена.",
+    taskAdded:"задача добавлена. вперед!",
+    hi:"привет! введите задачу выше.",
+    startAtTitle:"время начала / дедлайн (опционально)",
+    dailyTitle:"Ежедневная задача — сбрасывается каждый день",
+    dueLabel:"СРОК",
+    winClose:"Закрыть", winMin:"Свернуть", winMax:"Развернуть",
+    settingsTitle:"НАСТРОЙКИ",
+    settingsClose:"ЗАКРЫТЬ",
+    settingsCancel:"ОТМЕНА",
+    settingsSave:"СОХРАНИТЬ",
+    settingsBtnTitle:"Настройки",
+    cfgGeneralTitle:"ОБЩЕЕ",
+    cfgLangLabel:"Язык",
+    cfgDesktopTitle:"DESKTOP",
+    cfgStartupLabel:"Запускать при входе в систему",
+    cfgAiTitle:"AI ПОМОЩНИК",
+    cfgAiEnabledLabel:"включить HELP/вопросы",
+    cfgApiKeyLabel:"API ключ",
+    cfgApiUrlLabel:"API URL (chat completions)",
+    cfgModelLabel:"модель",
+    cfgPromptHint:"Файл системного промпта",
+    startupHintDesktopOnly:"Доступно только в desktop-версии.",
+    startupHintAvailable:"Автозапуск приложения после входа в систему.",
+    startupHintReadFail:"Не удалось прочитать статус автозапуска.",
+    startupSetFail:"Не удалось изменить автозапуск.",
+    desktopPetRestoreTitle:"Вернуть todo_with_saki",
+    desktopPetBoot:"фоновый режим включен.",
+    desktopPetTask: task => `Проверь задачу: ${task}`,
+    desktopPetUrgent: task => `Срочно: ${task}`,
+    desktopPetHigh: task => `Высокий приоритет: ${task}`,
+    desktopPetWork:["закройте одну задачу.","маленький шаг сейчас.","работа идет, держитесь!","берегите фокус."],
+    desktopPetRest:["не забудьте отдохнуть.","немного потянитесь.","выпейте воды.","дайте глазам паузу."],
+    settingsSaved:"Настройки сохранены.",
+    editTitle:"РЕДАКТИРОВАТЬ ЗАДАЧУ",
+    editClose:"ЗАКРЫТЬ",
+    editTaskLabel:"Задача",
+    editTagLabel:"Тег",
+    editPriLabel:"Приоритет",
+    editStartAtLabel:"Время начала / дедлайн",
+    editDailyLabel:"Ежедневная задача",
+    editCancel:"ОТМЕНА",
+    editSave:"СОХРАНИТЬ",
+    taskUpdated:"Задача обновлена.",
+    aiAskBtn:"ОТПР.",
+    aiInputPh:"задайте уточняющий вопрос...",
+    aiNeedEnable:"Сначала включите AI-помощь в CFG.",
+    aiNeedApiKey:"Сначала укажите API ключ в CFG.",
+    aiNeedTask:"Сначала нажмите HELP у задачи.",
+    aiRequestFailed:"Ошибка запроса к AI.",
+    aiTargetNone:"Цель AI: не выбрана (нажмите HELP у задачи)",
+    aiTargetPrefix:"Цель AI",
+    aiTargetDue:"срок",
+    aiStarter: task => `Проанализируй задачу и предложи первый конкретный шаг: ${task}`,
+    aiReplyLanguageInstruction:"Пожалуйста, отвечай на русском языке."
+  },
+  fr: {
+    ...I18N_EN,
+    appTitle:"todo_with_saki // widget de bureau",
+    subtitle:"v2.0 — édition bureau",
+    total:"TOTAL", done:"FAIT", left:"RESTE", rate:"PROGRÈS",
+    status:"STATUT", taskGrid:"LISTE DES TÂCHES",
+    inputPh:"> nouvelle tâche... (ENTRÉE)",
+    tagPh:"tag (optionnel)",
+    priLow:"⠂ BAS", priMed:"⠒ MOYEN", priHigh:"⠶ HAUT",
+    priTag:{ low:"BAS", med:"MOYEN", high:"HAUT" },
+    helpBtn:"AIDE", editBtn:"MODIF.",
+    daily:"⟳ QUOTIDIEN", add:"+ AJOUTER", del:"SUPPR.",
+    fAll:"TOUT", fActive:"ACTIF", fDaily:"⟳ QUOTIDIEN", fDone:"FAIT",
+    clearDone:"× EFFACER TERMINÉES",
+    emptyText:"> aucune tâche",
+    footer:'LOCAL UNIQUEMENT · SAUVÉ DANS LE NAVIGATEUR · <b>todo_with_saki</b> BUREAU',
+    pinTitle:"Toujours au-dessus (bureau seulement)",
+    pinDesktop:"Le pin fonctionne uniquement en version bureau.",
+    pinned:"épinglé au-dessus.", unpinned:"désépinglé.",
+    noClear:"rien à effacer.",
+    clearConfirm: n => `Effacer ${n} tâche(s) terminée(s) ? Les tâches quotidiennes sont conservées.`,
+    delDaily: t => `Supprimer la tâche quotidienne "${t}" ? Elle sera retirée définitivement.`,
+    dailyAdded:"tâche quotidienne ajoutée.",
+    taskAdded:"tâche ajoutée. courage !",
+    hi:"salut ! tape une tâche ci-dessus.",
+    startAtTitle:"heure de début / échéance (optionnel)",
+    dailyTitle:"Tâche quotidienne — réinitialisée chaque jour",
+    dueLabel:"ÉCHÉANCE",
+    winClose:"Fermer", winMin:"Réduire", winMax:"Agrandir",
+    settingsTitle:"PARAMÈTRES",
+    settingsClose:"FERMER",
+    settingsCancel:"ANNULER",
+    settingsSave:"ENREGISTRER",
+    settingsBtnTitle:"Paramètres",
+    cfgGeneralTitle:"GÉNÉRAL",
+    cfgLangLabel:"Langue",
+    cfgDesktopTitle:"BUREAU",
+    cfgStartupLabel:"Lancer au démarrage",
+    cfgAiTitle:"ASSISTANT IA",
+    cfgAiEnabledLabel:"activer HELP/questions",
+    cfgApiKeyLabel:"clé API",
+    cfgApiUrlLabel:"URL API (chat completions)",
+    cfgModelLabel:"modèle",
+    cfgPromptHint:"Fichier de prompt système",
+    startupHintDesktopOnly:"Disponible uniquement dans la version bureau.",
+    startupHintAvailable:"Ouvrir l'application automatiquement après connexion.",
+    startupHintReadFail:"Impossible de lire l'état de démarrage auto.",
+    startupSetFail:"Échec de la mise à jour du démarrage auto.",
+    desktopPetRestoreTitle:"Restaurer todo_with_saki",
+    desktopPetBoot:"mode arrière-plan actif.",
+    desktopPetTask: task => `À faire : ${task}`,
+    desktopPetUrgent: task => `Urgent : ${task}`,
+    desktopPetHigh: task => `Priorité haute : ${task}`,
+    desktopPetWork:["termine une tâche.","un petit pas maintenant.","courage au travail !","protège ton focus."],
+    desktopPetRest:["pense à faire une pause.","étire-toi un peu.","bois de l'eau.","repose tes yeux."],
+    settingsSaved:"Paramètres enregistrés.",
+    editTitle:"MODIFIER LA TÂCHE",
+    editClose:"FERMER",
+    editTaskLabel:"Tâche",
+    editTagLabel:"Tag",
+    editPriLabel:"Priorité",
+    editStartAtLabel:"Heure de début / échéance",
+    editDailyLabel:"Tâche quotidienne",
+    editCancel:"ANNULER",
+    editSave:"ENREGISTRER",
+    taskUpdated:"Tâche mise à jour.",
+    aiAskBtn:"ENVOYER",
+    aiInputPh:"pose une question de suivi...",
+    aiNeedEnable:"Active d'abord l'aide IA dans CFG.",
+    aiNeedApiKey:"Renseigne d'abord la clé API dans CFG.",
+    aiNeedTask:"Clique d'abord sur HELP d'une tâche.",
+    aiRequestFailed:"Échec de la requête IA.",
+    aiTargetNone:"Cible IA : aucune (clique HELP sur une tâche)",
+    aiTargetPrefix:"Cible IA",
+    aiTargetDue:"échéance",
+    aiStarter: task => `Analyse cette tâche et propose la première action concrète : ${task}`,
+    aiReplyLanguageInstruction:"Merci de répondre en français."
+  }
+};
+
+const LANG_HTML = {
+  en:"en",
+  zh:"zh-CN",
+  ja:"ja",
+  ko:"ko",
+  de:"de",
+  ru:"ru",
+  fr:"fr"
+};
+
+const LANG_KEY = "todo_with_saki.lang";
+const LEGACY_LANG_KEYS = ["claude.todo.lang", "Codex.todo.lang"];
+let lang = localStorage.getItem(LANG_KEY);
+if(!lang){
+  for(const legacyLangKey of LEGACY_LANG_KEYS){
+    const legacyLang = localStorage.getItem(legacyLangKey);
+    if(legacyLang){
+      lang = legacyLang;
+      localStorage.setItem(LANG_KEY, lang);
+      break;
+    }
+  }
+}
+if(!I18N[lang]) lang = "en";
+
+function tr(){ return I18N[lang] || I18N.en; }
+
+function applyLang(){
+  const t = tr();
+  document.documentElement.lang = LANG_HTML[lang] || "en";
+  document.title = t.appTitle;
+
+  document.getElementById('subtitle').textContent = t.subtitle;
+  document.getElementById('lbl-total').textContent = t.total;
+  document.getElementById('lbl-done').textContent = t.done;
+  document.getElementById('lbl-left').textContent = t.left;
+  document.getElementById('lbl-pct').textContent = t.rate;
+
+  const root = document.documentElement;
+  root.style.setProperty('--lbl-status', '"' + t.status + '"');
+  root.style.setProperty('--lbl-taskgrid', '"' + t.taskGrid + '"');
+  root.style.setProperty('--lbl-pet', '"' + t.pet + '"');
+
+  document.getElementById('inp').placeholder = t.inputPh;
+  document.getElementById('tag').placeholder = t.tagPh;
+  const pri = document.getElementById('pri');
+  pri.options[0].textContent = t.priLow;
+  pri.options[1].textContent = t.priMed;
+  pri.options[2].textContent = t.priHigh;
+  const editPri = document.getElementById('editPri');
+  editPri.options[0].textContent = t.priLow;
+  editPri.options[1].textContent = t.priMed;
+  editPri.options[2].textContent = t.priHigh;
+  document.getElementById('startAt').title = t.startAtTitle;
+  document.getElementById('dailyText').textContent = t.daily;
+  document.getElementById('dailyLbl').title = t.dailyTitle;
+  document.getElementById('addBtn').textContent = t.add;
+  document.getElementById('settingsTitle').textContent = t.settingsTitle;
+  document.getElementById('settingsClose').textContent = t.settingsClose;
+  document.getElementById('settingsCancel').textContent = t.settingsCancel;
+  document.getElementById('settingsSave').textContent = t.settingsSave;
+  document.getElementById('cfgGeneralTitle').textContent = t.cfgGeneralTitle;
+  document.getElementById('cfgLangLabel').textContent = t.cfgLangLabel;
+  document.getElementById('cfgDesktopTitle').textContent = t.cfgDesktopTitle;
+  document.getElementById('cfgStartupLabel').textContent = t.cfgStartupLabel;
+  document.getElementById('cfgAiTitle').textContent = t.cfgAiTitle;
+  document.getElementById('cfgAiEnabledLabel').textContent = t.cfgAiEnabledLabel;
+  document.getElementById('cfgApiKeyLabel').textContent = t.cfgApiKeyLabel;
+  document.getElementById('cfgApiUrlLabel').textContent = t.cfgApiUrlLabel;
+  document.getElementById('cfgModelLabel').textContent = t.cfgModelLabel;
+  document.getElementById('editTitle').textContent = t.editTitle;
+  document.getElementById('editClose').textContent = t.editClose;
+  document.getElementById('editTaskLabel').textContent = t.editTaskLabel;
+  document.getElementById('editTagLabel').textContent = t.editTagLabel;
+  document.getElementById('editPriLabel').textContent = t.editPriLabel;
+  document.getElementById('editStartAtLabel').textContent = t.editStartAtLabel;
+  document.getElementById('editDailyLabel').textContent = t.editDailyLabel;
+  document.getElementById('editCancel').textContent = t.editCancel;
+  document.getElementById('editSave').textContent = t.editSave;
+  document.getElementById('aiInlineInput').placeholder = t.aiInputPh;
+  document.getElementById('aiInlineSend').textContent = t.aiAskBtn;
+  document.getElementById('cfgPromptHint').textContent = promptHintText();
+
+  document.getElementById('f-all').textContent = t.fAll;
+  document.getElementById('f-active').textContent = t.fActive;
+  document.getElementById('f-daily').textContent = t.fDaily;
+  document.getElementById('f-done').textContent = t.fDone;
+  document.getElementById('clearDone').textContent = t.clearDone;
+
+  document.getElementById('emptyText').textContent = t.emptyText;
+  document.getElementById('footer').innerHTML = '<b>//</b> ' + t.footer;
+
+  document.getElementById('pinBtn').title = t.pinTitle;
+  document.getElementById('settingsBtn').title = t.settingsBtnTitle;
+  if($desktopPetRestore) $desktopPetRestore.title = t.desktopPetRestoreTitle;
+
+  const wc = document.getElementById('winControls');
+  if(wc){
+    wc.querySelector('[data-wact="close"]').title = t.winClose;
+    wc.querySelector('[data-wact="min"]').title = t.winMin;
+    wc.querySelector('[data-wact="max"]').title = t.winMax;
+  }
+  if(typeof updateAiInlineMeta === "function") updateAiInlineMeta();
+}
+
+/* =========================================================
+   State + persistence
+   ========================================================= */
+const KEY = "todo_with_saki.v4";
+const LEGACY_KEYS = ["todo_with_saki.v3", "todo_with_saki.v2", "claude.todo.v2", "Codex.todo.v2", "todo_with_saki.v1", "claude.todo.v1", "Codex.todo.v1"];
+let state = load();
+let filter = "all";
+
+function todayStr(){
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${dd}`;
+}
+
+function load(){
+  try{
+    let raw = localStorage.getItem(KEY);
+    if(!raw){
+      for(const legacyKey of LEGACY_KEYS){
+        const legacy = localStorage.getItem(legacyKey);
+        if(legacy){
+          const parsed = JSON.parse(legacy);
+          if(parsed && Array.isArray(parsed.tasks)){
+            parsed.tasks = parsed.tasks.map(t => ({ daily:false, lastDoneDate:null, startAt:null, deadlineAt:null, ...t }));
+            return parsed;
+          }
+        }
+      }
+      return { tasks: [] };
+    }
+    const parsed = JSON.parse(raw);
+    if(!parsed || !Array.isArray(parsed.tasks)) return { tasks: [] };
+    parsed.tasks = parsed.tasks.map(t => ({ daily:false, lastDoneDate:null, startAt:null, deadlineAt:null, ...t }));
+    return parsed;
+  }catch(e){ return { tasks: [] }; }
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+function resetDailyIfNeeded(){
+  const today = todayStr();
+  let changed = false;
+  for(const t of state.tasks){
+    if(t.daily && t.done && t.lastDoneDate !== today){
+      t.done = false;
+      t.lastDoneDate = null;
+      changed = true;
+    }
+  }
+  if(changed) save();
+  return changed;
+}
+resetDailyIfNeeded();
+
+/* =========================================================
+   Rendering
+   ========================================================= */
+const $list   = document.getElementById('list');
+const $empty  = document.getElementById('empty');
+const $sTot   = document.getElementById('s-total');
+const $sDone  = document.getElementById('s-done');
+const $sLeft  = document.getElementById('s-left');
+const $sPct   = document.getElementById('s-pct');
+const $bar    = document.getElementById('bar');
+const $say    = document.getElementById('say');
+const $sayFull = document.getElementById('sayFull');
+
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function setSpeech(text, options = {}){
+  const full = !!options.full;
+  const raw = String(text ?? "");
+  $say.textContent = full ? shortText(raw, 120) : raw;
+  if(!$sayFull) return;
+  if(full && raw){
+    $sayFull.hidden = false;
+    $sayFull.textContent = raw;
+    $sayFull.scrollTop = 0;
+  }else{
+    $sayFull.hidden = true;
+    $sayFull.textContent = "";
+  }
+}
+
+function render(){
+  resetDailyIfNeeded();
+  const t = tr();
+  const tasks = state.tasks;
+  const total = tasks.length;
+  const done = tasks.filter(t=>t.done).length;
+  const left = total - done;
+  const pct = total ? Math.round(done/total*100) : 0;
+
+  $sTot.textContent = total;
+  $sDone.textContent = done;
+  $sLeft.textContent = left;
+  $sPct.textContent = pct + "%";
+  $bar.style.width = pct + "%";
+
+  const shown = tasks.filter(t=>{
+    if(filter==="active") return !t.done;
+    if(filter==="done")   return t.done;
+    if(filter==="daily")  return t.daily;
+    return true;
+  });
+
+  $list.innerHTML = "";
+  if(shown.length === 0){
+    $empty.style.display = "block";
+  }else{
+    $empty.style.display = "none";
+    const pw = {high:3, med:2, low:1};
+    shown.sort((a,b)=>{
+      if(a.done !== b.done) return a.done ? 1 : -1;
+      if(a.daily !== b.daily) return a.daily ? -1 : 1;
+      if(pw[b.pri] !== pw[a.pri]) return pw[b.pri]-pw[a.pri];
+      return a.createdAt - b.createdAt;
+    });
+    for(const task of shown){
+      const deadlineTs = getTaskDeadlineTs(task);
+      const dailyTag = task.daily ? String(t.daily).replace(/^⟳\s*/, "") : "";
+      const dueText = deadlineTs ? ` · ${t.dueLabel} ${fmtDate(deadlineTs)}` : "";
+      const tagText = task.tag ? ` · @${escapeHtml(task.tag)}` : "";
+      const li = document.createElement('li');
+      li.className = 'item' + (task.done ? ' done' : '') + (task.daily ? ' daily' : '');
+      li.innerHTML = `
+        <button class="check ${task.done?'on':''}" data-act="toggle" data-id="${task.id}" aria-label="toggle"></button>
+        <div>
+          <div class="txt"></div>
+          <div class="meta">#${task.id.slice(-4)} · ${fmtDate(task.createdAt)}${dueText}${tagText}</div>
+        </div>
+        ${task.daily ? `<span class="tag daily">${dailyTag}</span>` : ''}
+        <span class="tag p-${task.pri}">${t.priTag[task.pri]}</span>
+        <div class="item-actions">
+          <button class="help" data-act="help" data-id="${task.id}" type="button">${t.helpBtn}</button>
+          <button class="edit" data-act="edit" data-id="${task.id}" type="button">${t.editBtn}</button>
+          <button class="del" data-act="del" data-id="${task.id}" type="button">${t.del}</button>
+        </div>
+      `;
+      li.querySelector('.txt').textContent = task.text;
+      $list.appendChild(li);
+    }
+  }
+
+  let mood = "idle";
+  if(total === 0) mood = "empty";
+  else if(left === 0) mood = "done";
+  else if(left >= 5) mood = "busy";
+  else if(filter === "daily") mood = "daily";
+
+  let expr = "idle";
+  if(mood === "done") expr = "done";
+  else if(mood === "empty") expr = "sleepy";
+  else if(left > 0) expr = "busy";
+  currentExpr = expr;
+  if(!exprOverride) buildPet(expr);
+
+  if(typeof updateAiInlineMeta === "function") updateAiInlineMeta();
+  setSpeech(pick(t.moods[mood]));
+}
+
+const DEADLINE_REMINDER_INTERVAL_MS = 10 * 60 * 1000;
+const DEADLINE_REMINDER_LAST_TS_KEY = "todo_with_saki.deadlineReminder.lastTs";
+
+function pickNearestDeadlineTask(){
+  let picked = null;
+  for(const task of state.tasks){
+    if(task.done) continue;
+    const deadlineTs = getTaskDeadlineTs(task);
+    if(deadlineTs === null) continue;
+    if(!picked || deadlineTs < picked.deadlineTs){
+      picked = { task, deadlineTs };
+    }
+  }
+  return picked;
+}
+
+function fmtSpan(ms){
+  const abs = Math.abs(ms);
+  const mins = Math.max(1, Math.ceil(abs / 60000));
+  if(mins >= 1440) return `${Math.ceil(mins / 1440)}d`;
+  if(mins >= 60) return `${Math.ceil(mins / 60)}h`;
+  return `${mins}m`;
+}
+
+function buildDeadlineReminderText(task, deadlineTs){
+  const t = tr();
+  const diff = deadlineTs - Date.now();
+  const dueAt = fmtDate(deadlineTs);
+  const rel = diff < 0 ? t.reminderOverdue(fmtSpan(diff)) : t.reminderDueIn(fmtSpan(diff));
+  return t.reminderText(task.text, rel, dueAt);
+}
+
+function remindNearestDeadline(force = false){
+  const nearest = pickNearestDeadlineTask();
+  if(!nearest) return;
+  const now = Date.now();
+  const lastTs = Number(localStorage.getItem(DEADLINE_REMINDER_LAST_TS_KEY) || 0);
+  if(!force && Number.isFinite(lastTs) && now - lastTs < DEADLINE_REMINDER_INTERVAL_MS){
+    return;
+  }
+  localStorage.setItem(DEADLINE_REMINDER_LAST_TS_KEY, String(now));
+  setSpeech(buildDeadlineReminderText(nearest.task, nearest.deadlineTs));
+  exprOverride = "busy";
+  buildPet("busy");
+  clearTimeout(exprTimer);
+  exprTimer = setTimeout(()=>{
+    exprOverride = null;
+    buildPet(currentExpr);
+  }, 1800);
+}
+
+function fmtDate(ts){
+  const d = new Date(ts);
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  const hh = String(d.getHours()).padStart(2,'0');
+  const mi = String(d.getMinutes()).padStart(2,'0');
+  return `${mm}/${dd} ${hh}:${mi}`;
+}
+function parseDateTimeLocal(raw){
+  if(!raw) return null;
+  const ts = Date.parse(raw);
+  return Number.isFinite(ts) ? ts : null;
+}
+function getTaskDeadlineTs(task){
+  const raw = task.deadlineAt ?? task.startAt ?? null;
+  if(raw === null || raw === undefined || raw === "") return null;
+  if(typeof raw === "number") return Number.isFinite(raw) ? raw : null;
+  const n = Number(raw);
+  if(Number.isFinite(n)) return n;
+  const parsed = Date.parse(String(raw));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+const DESKTOP_PET_BUBBLE_MIN_MS = 45 * 1000;
+const DESKTOP_PET_BUBBLE_MAX_MS = 95 * 1000;
+let desktopPetBubbleTimer = null;
+
+function showDesktopPetSprite(expr){
+  if($desktopPetImg) $desktopPetImg.hidden = true;
+  if(!$desktopPetSvg) return;
+  $desktopPetSvg.hidden = false;
+  paintSpriteSvg($desktopPetSvg, expr || currentExpr || 'idle');
+}
+
+function showDesktopPetImage(src, fallbacks, expr){
+  if(!$desktopPetImg) return;
+  const rest = [...fallbacks];
+  $desktopPetImg.onload = ()=>{ petSourceCache.set(src, true); };
+  $desktopPetImg.onerror = ()=>{
+    petSourceCache.set(src, false);
+    const next = rest.shift();
+    if(next){
+      showDesktopPetImage(next, rest, expr);
+      return;
+    }
+    showDesktopPetSprite(expr);
+  };
+  if($desktopPetSvg) $desktopPetSvg.hidden = true;
+  $desktopPetImg.hidden = false;
+  $desktopPetImg.src = src;
+}
+
+function tryDesktopPetImage(expr){
+  if(!$desktopPetImg) return false;
+  const candidates = petCandidates(expr);
+  const knownGood = candidates.find(src => petSourceCache.get(src) === true);
+  if(knownGood){
+    showDesktopPetImage(knownGood, [], expr);
+    return true;
+  }
+  const next = candidates.find(src => petSourceCache.get(src) !== false);
+  if(!next) return false;
+  showDesktopPetImage(next, candidates.filter(src => src !== next), expr);
+  return true;
+}
+
+function buildDesktopPet(expr){
+  const nextExpr = expr || currentExpr || 'idle';
+  if(!tryDesktopPetImage(nextExpr)) showDesktopPetSprite(nextExpr);
+}
+
+function desktopPetTaskLabel(task, includeDue = false){
+  const text = shortText(task && task.text ? task.text : "", includeDue ? 38 : 46);
+  if(!includeDue) return text;
+  const deadlineTs = getTaskDeadlineTs(task);
+  return deadlineTs ? `${text} @ ${fmtDate(deadlineTs)}` : text;
+}
+
+function pickDesktopPetPrompt(){
+  resetDailyIfNeeded();
+  const t = tr();
+  const active = state.tasks.filter(task => !task.done);
+  const now = Date.now();
+  const urgent = active
+    .map(task => ({ task, deadlineTs:getTaskDeadlineTs(task) }))
+    .filter(item => item.deadlineTs !== null && item.deadlineTs - now <= 12 * 60 * 60 * 1000)
+    .sort((a,b) => a.deadlineTs - b.deadlineTs);
+  if(urgent.length && Math.random() < 0.7){
+    return {
+      expr: 'busy',
+      text: t.desktopPetUrgent(desktopPetTaskLabel(urgent[0].task, true))
+    };
+  }
+
+  const high = active.filter(task => task.pri === 'high');
+  if(high.length && Math.random() < 0.55){
+    return {
+      expr: 'busy',
+      text: t.desktopPetHigh(desktopPetTaskLabel(pick(high)))
+    };
+  }
+
+  if(active.length && Math.random() < 0.62){
+    return {
+      expr: 'idle',
+      text: t.desktopPetTask(desktopPetTaskLabel(pick(active)))
+    };
+  }
+
+  if(Math.random() < 0.34){
+    return {
+      expr: 'sleepy',
+      text: pick(t.desktopPetRest)
+    };
+  }
+
+  return {
+    expr: active.length >= 4 ? 'busy' : 'idle',
+    text: pick(t.desktopPetWork)
+  };
+}
+
+function setDesktopPetBubble(text){
+  if(!$desktopPetBubble) return;
+  $desktopPetBubble.classList.remove('show');
+  $desktopPetBubble.textContent = shortText(text, 72);
+  void $desktopPetBubble.offsetWidth;
+  $desktopPetBubble.classList.add('show');
+}
+
+function showDesktopPetPrompt(initial = false){
+  if(!DESKTOP_PET_MODE || !$desktopPetShell) return;
+  const t = tr();
+  const prompt = initial
+    ? { expr: currentExpr || 'idle', text: t.desktopPetBoot }
+    : pickDesktopPetPrompt();
+  buildDesktopPet(prompt.expr);
+  setDesktopPetBubble(prompt.text);
+}
+
+function scheduleDesktopPetPrompt(){
+  clearTimeout(desktopPetBubbleTimer);
+  if(!DESKTOP_PET_MODE) return;
+  const delay = DESKTOP_PET_BUBBLE_MIN_MS + Math.random() * (DESKTOP_PET_BUBBLE_MAX_MS - DESKTOP_PET_BUBBLE_MIN_MS);
+  desktopPetBubbleTimer = setTimeout(()=>{
+    showDesktopPetPrompt(false);
+    scheduleDesktopPetPrompt();
+  }, delay);
+}
+
+function refreshDesktopPetMode(){
+  if(!DESKTOP_PET_MODE) return;
+  const nextLang = localStorage.getItem(LANG_KEY);
+  if(I18N[nextLang] && nextLang !== lang){
+    lang = nextLang;
+    applyLang();
+  }
+  state = load();
+  resetDailyIfNeeded();
+  render();
+  showDesktopPetPrompt(false);
+  scheduleDesktopPetPrompt();
+}
+
+function startDesktopPetMode(){
+  if(!DESKTOP_PET_MODE || !$desktopPetShell) return;
+  $desktopPetShell.hidden = false;
+  if($desktopPetRestore){
+    $desktopPetRestore.title = tr().desktopPetRestoreTitle;
+    $desktopPetRestore.addEventListener('click', e=>{
+      e.preventDefault();
+      e.stopPropagation();
+      if(window.electronAPI && window.electronAPI.restoreFromDesktopPet){
+        window.electronAPI.restoreFromDesktopPet();
+      }
+    });
+  }
+  if(window.electronAPI && window.electronAPI.onDesktopPetRefresh){
+    window.electronAPI.onDesktopPetRefresh(refreshDesktopPetMode);
+  }
+  showDesktopPetPrompt(true);
+  scheduleDesktopPetPrompt();
+}
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function fmtDateTimeLocal(ts){
+  if(ts === null || ts === undefined || ts === "") return "";
+  const d = new Date(Number(ts));
+  if(Number.isNaN(d.getTime())) return "";
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  const hh = String(d.getHours()).padStart(2,'0');
+  const mi = String(d.getMinutes()).padStart(2,'0');
+  return `${y}-${m}-${dd}T${hh}:${mi}`;
+}
+
+const APP_SETTINGS_KEY = "todo_with_saki.settings.v1";
+const DEFAULT_AI_SYSTEM_PROMPT = "You are Saki, a concise and practical productivity assistant. Give actionable steps and short follow-up questions when useful.";
+const DEFAULT_AI_PROMPT_FILE = "ai_system_prompt.txt / ai_system_prompt.md";
+
+function defaultAppSettings(){
+  return {
+    aiEnabled: false,
+    aiApiKey: "",
+    aiApiUrl: "https://api.openai.com/v1/chat/completions",
+    aiModel: "gpt-4o-mini"
+  };
+}
+function loadAppSettings(){
+  try{
+    const raw = localStorage.getItem(APP_SETTINGS_KEY);
+    if(!raw) return defaultAppSettings();
+    const parsed = JSON.parse(raw);
+    return { ...defaultAppSettings(), ...(parsed || {}) };
+  }catch(e){
+    return defaultAppSettings();
+  }
+}
+let appSettings = loadAppSettings();
+function saveAppSettings(){
+  localStorage.setItem(APP_SETTINGS_KEY, JSON.stringify(appSettings));
+}
+
+const $settingsBtn = document.getElementById('settingsBtn');
+const $settingsModal = document.getElementById('settingsModal');
+const $settingsClose = document.getElementById('settingsClose');
+const $settingsCancel = document.getElementById('settingsCancel');
+const $settingsSave = document.getElementById('settingsSave');
+const $cfgStartup = document.getElementById('cfgStartup');
+const $cfgStartupHint = document.getElementById('cfgStartupHint');
+const $cfgLang = document.getElementById('cfgLang');
+const $cfgAiEnabled = document.getElementById('cfgAiEnabled');
+const $cfgApiKey = document.getElementById('cfgApiKey');
+const $cfgApiUrl = document.getElementById('cfgApiUrl');
+const $cfgModel = document.getElementById('cfgModel');
+const $cfgPromptHint = document.getElementById('cfgPromptHint');
+const $hasStartupBridge = !!(window.electronAPI && window.electronAPI.getLaunchOnStartup && window.electronAPI.setLaunchOnStartup);
+
+const $editModal = document.getElementById('editModal');
+const $editForm = document.getElementById('editForm');
+const $editClose = document.getElementById('editClose');
+const $editCancel = document.getElementById('editCancel');
+const $editText = document.getElementById('editText');
+const $editTag = document.getElementById('editTag');
+const $editPri = document.getElementById('editPri');
+const $editStartAt = document.getElementById('editStartAt');
+const $editDaily = document.getElementById('editDaily');
+const $aiInlineMeta = document.getElementById('aiInlineMeta');
+const $aiInlineForm = document.getElementById('aiInlineForm');
+const $aiInlineInput = document.getElementById('aiInlineInput');
+const $aiInlineSend = document.getElementById('aiInlineSend');
+
+let editingTaskId = null;
+let aiTaskId = null;
+let aiHistory = [];
+let aiBusy = false;
+let aiSystemPromptText = DEFAULT_AI_SYSTEM_PROMPT;
+let aiSystemPromptPath = DEFAULT_AI_PROMPT_FILE;
+
+function taskById(id){
+  return state.tasks.find(t=>t.id===id) || null;
+}
+
+function syncOverlayLock(){
+  const anyOpen = !!document.querySelector('.overlay:not([hidden])');
+  document.body.style.overflow = anyOpen ? 'hidden' : '';
+}
+function openOverlay(node){
+  if(!node) return;
+  node.hidden = false;
+  syncOverlayLock();
+}
+function closeOverlay(node){
+  if(!node) return;
+  node.hidden = true;
+  syncOverlayLock();
+}
+
+function taskContextText(task){
+  const deadlineTs = getTaskDeadlineTs(task);
+  const lines = [
+    `Task: ${task.text}`,
+    `Priority: ${task.pri}`,
+    `Daily: ${task.daily ? "yes" : "no"}`
+  ];
+  if(task.tag) lines.push(`Tag: ${task.tag}`);
+  if(deadlineTs) lines.push(`Start/Deadline: ${fmtDate(deadlineTs)}`);
+  return lines.join('\n');
+}
+function shortText(s, n = 96){
+  const raw = String(s || '').replace(/\s+/g, ' ').trim();
+  if(raw.length <= n) return raw;
+  return raw.slice(0, n - 1) + '…';
+}
+function promptHintText(){
+  const t = tr();
+  return `${t.cfgPromptHint}: ${aiSystemPromptPath || DEFAULT_AI_PROMPT_FILE}`;
+}
+function aiTargetText(task){
+  const t = tr();
+  if(!task){
+    return t.aiTargetNone;
+  }
+  const due = getTaskDeadlineTs(task);
+  const base = task.text || "(untitled)";
+  return `${t.aiTargetPrefix}: ${base}${due ? ` · ${t.aiTargetDue} ${fmtDate(due)}` : ""}`;
+}
+function updateAiInlineMeta(){
+  const task = taskById(aiTaskId);
+  if(!task){
+    aiTaskId = null;
+    aiHistory = [];
+  }
+  $aiInlineMeta.textContent = aiTargetText(taskById(aiTaskId));
+}
+async function refreshAiSystemPrompt(){
+  if(window.electronAPI && window.electronAPI.getAiSystemPrompt){
+    try{
+      const info = await window.electronAPI.getAiSystemPrompt();
+      if(info && typeof info.prompt === "string" && info.prompt.trim()){
+        aiSystemPromptText = info.prompt.trim();
+      }
+      if(info && typeof info.filePath === "string" && info.filePath.trim()){
+        aiSystemPromptPath = info.filePath.trim();
+      }
+    }catch(e){
+      aiSystemPromptText = DEFAULT_AI_SYSTEM_PROMPT;
+      aiSystemPromptPath = DEFAULT_AI_PROMPT_FILE;
+    }
+  }
+  $cfgPromptHint.textContent = promptHintText();
+}
+
+async function refreshStartupSetting(){
+  const t = tr();
+  if(!$hasStartupBridge){
+    $cfgStartup.checked = false;
+    $cfgStartup.disabled = true;
+    $cfgStartupHint.textContent = t.startupHintDesktopOnly;
+    return;
+  }
+  try{
+    const status = await window.electronAPI.getLaunchOnStartup();
+    $cfgStartup.checked = !!(status && status.enabled);
+    $cfgStartup.disabled = false;
+    $cfgStartupHint.textContent = t.startupHintAvailable;
+  }catch(e){
+    $cfgStartup.checked = false;
+    $cfgStartup.disabled = true;
+    $cfgStartupHint.textContent = t.startupHintReadFail;
+  }
+}
+function fillSettingsForm(){
+  $cfgLang.value = I18N[lang] ? lang : "en";
+  $cfgAiEnabled.checked = !!appSettings.aiEnabled;
+  $cfgApiKey.value = appSettings.aiApiKey || "";
+  $cfgApiUrl.value = appSettings.aiApiUrl || "";
+  $cfgModel.value = appSettings.aiModel || "";
+  $cfgPromptHint.textContent = promptHintText();
+}
+async function openSettingsModal(){
+  fillSettingsForm();
+  await refreshAiSystemPrompt();
+  await refreshStartupSetting();
+  openOverlay($settingsModal);
+}
+function closeSettingsModal(){
+  closeOverlay($settingsModal);
+}
+async function saveSettingsFromForm(){
+  const prevLang = lang;
+  const nextLang = $cfgLang.value;
+  if(I18N[nextLang]) lang = nextLang;
+  localStorage.setItem(LANG_KEY, lang);
+
+  appSettings.aiEnabled = !!$cfgAiEnabled.checked;
+  appSettings.aiApiKey = $cfgApiKey.value.trim();
+  appSettings.aiApiUrl = $cfgApiUrl.value.trim() || defaultAppSettings().aiApiUrl;
+  appSettings.aiModel = $cfgModel.value.trim() || defaultAppSettings().aiModel;
+  saveAppSettings();
+
+  if($hasStartupBridge){
+    try{
+      const status = await window.electronAPI.setLaunchOnStartup(!!$cfgStartup.checked);
+      $cfgStartup.checked = !!(status && status.enabled);
+    }catch(e){
+      setSpeech(tr().startupSetFail);
+    }
+  }
+
+  if(prevLang !== lang){
+    applyLang();
+    render();
+  }
+  closeSettingsModal();
+  setSpeech(tr().settingsSaved);
+}
+
+function openEditModal(task){
+  editingTaskId = task.id;
+  $editText.value = task.text || "";
+  $editTag.value = task.tag || "";
+  $editPri.value = task.pri || "med";
+  $editStartAt.value = fmtDateTimeLocal(getTaskDeadlineTs(task));
+  $editDaily.checked = !!task.daily;
+  openOverlay($editModal);
+  setTimeout(()=>{ $editText.focus(); $editText.select(); }, 0);
+}
+function closeEditModal(){
+  editingTaskId = null;
+  closeOverlay($editModal);
+}
+
+function setAiBusy(v){
+  aiBusy = !!v;
+  $aiInlineSend.disabled = aiBusy;
+  $aiInlineInput.disabled = aiBusy;
+}
+function ensureAiReady(){
+  const t = tr();
+  if(!appSettings.aiEnabled){
+    setSpeech(t.aiNeedEnable);
+    openSettingsModal();
+    return false;
+  }
+  if(!appSettings.aiApiKey){
+    setSpeech(t.aiNeedApiKey);
+    openSettingsModal();
+    return false;
+  }
+  return true;
+}
+function extractAiText(data){
+  if(typeof data?.output_text === "string" && data.output_text.trim()){
+    return data.output_text.trim();
+  }
+  const content = data?.choices?.[0]?.message?.content;
+  if(typeof content === "string" && content.trim()){
+    return content.trim();
+  }
+  if(Array.isArray(content)){
+    const joined = content.map(c => (typeof c === "string" ? c : c?.text || "")).join('').trim();
+    if(joined) return joined;
+  }
+  if(Array.isArray(data?.output)){
+    const parts = [];
+    for(const item of data.output){
+      if(!Array.isArray(item?.content)) continue;
+      for(const piece of item.content){
+        if(typeof piece?.text === "string") parts.push(piece.text);
+      }
+    }
+    const merged = parts.join('\n').trim();
+    if(merged) return merged;
+  }
+  return "";
+}
+function normalizeAiUrl(rawUrl){
+  const fallback = defaultAppSettings().aiApiUrl;
+  const text = String(rawUrl || '').trim() || fallback;
+  const trimmed = text.replace(/\/+$/, '');
+  if(/\/compatible-mode\/v1$/i.test(trimmed) || /\/v1$/i.test(trimmed)){
+    return `${trimmed}/chat/completions`;
+  }
+  return trimmed;
+}
+async function callAi(messages){
+  const url = normalizeAiUrl(appSettings.aiApiUrl);
+  const headers = {
+    "Content-Type": "application/json",
+    "Authorization": `Bearer ${appSettings.aiApiKey}`
+  };
+  let payload;
+  if(/\/responses(?:\?|$)/.test(url)){
+    payload = {
+      model: appSettings.aiModel,
+      input: messages.map(m => ({ role: m.role, content: m.content }))
+    };
+  }else{
+    payload = {
+      model: appSettings.aiModel,
+      messages
+    };
+  }
+
+  let data;
+  if(window.electronAPI && window.electronAPI.aiRequest){
+    const result = await window.electronAPI.aiRequest({ url, headers, body: payload });
+    if(!result || !result.ok){
+      const detail = (result && (result.text || result.error)) ? String(result.text || result.error) : "";
+      const code = result && typeof result.status === "number" ? result.status : 0;
+      const hint = code === 0 ? " (network/CORS/URL issue)" : "";
+      throw new Error(`HTTP ${code || "FETCH"}${hint}${detail ? `: ${detail.slice(0, 220)}` : ""}`);
+    }
+    data = result.data;
+    if(!data){
+      try{ data = JSON.parse(result.text || "{}"); }catch(e){ data = null; }
+    }
+  }else{
+    const res = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload)
+    });
+    if(!res.ok){
+      let detail = "";
+      try{
+        detail = await res.text();
+      }catch(e){ detail = ""; }
+      throw new Error(`HTTP ${res.status}${detail ? `: ${detail.slice(0, 220)}` : ""}`);
+    }
+    data = await res.json();
+  }
+
+  const text = extractAiText(data);
+  if(!text) throw new Error("Empty AI response.");
+  return text;
+}
+function aiSystemPrompt(task){
+  const t = tr();
+  return `${aiSystemPromptText || DEFAULT_AI_SYSTEM_PROMPT}\n\n${t.aiReplyLanguageInstruction}\n\nCurrent task context:\n${taskContextText(task)}`;
+}
+async function askAiForCurrentTask(){
+  const task = taskById(aiTaskId);
+  if(!task) throw new Error("Task no longer exists.");
+  setAiBusy(true);
+  exprOverride = "busy";
+  buildPet("busy");
+  try{
+    const messages = [{ role:"system", content: aiSystemPrompt(task) }, ...aiHistory];
+    const reply = await callAi(messages);
+    aiHistory.push({ role:"assistant", content: reply });
+    setSpeech(reply, { full: true });
+  }finally{
+    setAiBusy(false);
+    exprOverride = null;
+    buildPet(currentExpr);
+  }
+}
+async function openAiForTask(task){
+  await refreshAiSystemPrompt();
+  if(!ensureAiReady()) return;
+  aiTaskId = task.id;
+  aiHistory = [];
+  updateAiInlineMeta();
+  $aiInlineInput.focus();
+
+  const starter = tr().aiStarter(task.text);
+  aiHistory.push({ role:"user", content: starter });
+  await askAiForCurrentTask();
+}
+
+$settingsBtn.addEventListener('click', openSettingsModal);
+$settingsClose.addEventListener('click', closeSettingsModal);
+$settingsCancel.addEventListener('click', closeSettingsModal);
+$settingsSave.addEventListener('click', saveSettingsFromForm);
+
+$editClose.addEventListener('click', closeEditModal);
+$editCancel.addEventListener('click', closeEditModal);
+$editForm.addEventListener('submit', e=>{
+  e.preventDefault();
+  const task = taskById(editingTaskId);
+  if(!task) return closeEditModal();
+  const text = $editText.value.trim();
+  if(!text) return;
+  const startAtTs = parseDateTimeLocal($editStartAt.value);
+  task.text = text;
+  task.tag = $editTag.value.trim();
+  task.pri = $editPri.value;
+  task.daily = !!$editDaily.checked;
+  task.startAt = startAtTs;
+  task.deadlineAt = startAtTs;
+  if(!task.daily) task.lastDoneDate = null;
+  if(task.daily && task.done) task.lastDoneDate = todayStr();
+  save();
+  render();
+  closeEditModal();
+  setSpeech(tr().taskUpdated);
+});
+
+$aiInlineForm.addEventListener('submit', async e=>{
+  e.preventDefault();
+  if(aiBusy) return;
+  await refreshAiSystemPrompt();
+  if(!ensureAiReady()) return;
+  const task = taskById(aiTaskId);
+  if(!task){
+    setSpeech(tr().aiNeedTask);
+    return;
+  }
+  const text = $aiInlineInput.value.trim();
+  if(!text) return;
+  $aiInlineInput.value = "";
+  aiHistory.push({ role:"user", content:text });
+  try{
+    await askAiForCurrentTask();
+  }catch(err){
+    setSpeech(tr().aiRequestFailed);
+  }
+});
+
+document.querySelectorAll('.overlay').forEach(ov=>{
+  ov.addEventListener('click', e=>{
+    if(e.target !== ov) return;
+    closeOverlay(ov);
+    if(ov === $editModal) editingTaskId = null;
+  });
+});
+
+/* =========================================================
+   Interactions
+   ========================================================= */
+const $dailyCb = document.getElementById('daily');
+const $dailyLbl = document.getElementById('dailyLbl');
+$dailyCb.addEventListener('change', ()=>{
+  $dailyLbl.classList.toggle('on', $dailyCb.checked);
+});
+
+document.getElementById('form').addEventListener('submit', e=>{
+  e.preventDefault();
+  const t = tr();
+  const inp = document.getElementById('inp');
+  const tag = document.getElementById('tag');
+  const pri = document.getElementById('pri');
+  const startAt = document.getElementById('startAt');
+  const text = inp.value.trim();
+  if(!text) return;
+  const isDaily = $dailyCb.checked;
+  const startAtTs = parseDateTimeLocal(startAt.value);
+  state.tasks.push({
+    id: uid(),
+    text,
+    tag: tag.value.trim(),
+    pri: pri.value,
+    done: false,
+    daily: isDaily,
+    startAt: startAtTs,
+    deadlineAt: startAtTs,
+    lastDoneDate: null,
+    createdAt: Date.now()
+  });
+  save();
+  inp.value = "";
+  tag.value = "";
+  startAt.value = "";
+  $dailyCb.checked = false;
+  $dailyLbl.classList.remove('on');
+  render();
+  setSpeech(isDaily ? t.dailyAdded : t.taskAdded);
+});
+
+$list.addEventListener('click', e=>{
+  const btn = e.target.closest('[data-act]');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const task = state.tasks.find(x=>x.id===id);
+  if(!task) return;
+  const t = tr();
+
+  if(btn.dataset.act === 'toggle'){
+    task.done = !task.done;
+    if(task.daily){
+      task.lastDoneDate = task.done ? todayStr() : null;
+    }
+    if(task.done){
+      celebrate(btn);
+      setSpeech(pick(t.moods.happy));
+    }
+    save();
+    render();
+  }else if(btn.dataset.act === 'edit'){
+    openEditModal(task);
+  }else if(btn.dataset.act === 'help'){
+    openAiForTask(task).catch(err => {
+      setSpeech(tr().aiRequestFailedCheck);
+    });
+  }else if(btn.dataset.act === 'del'){
+    const msg = task.daily ? t.delDaily(task.text) : null;
+    if(msg && !confirm(msg)) return;
+    state.tasks = state.tasks.filter(x=>x.id!==id);
+    save();
+    render();
+  }
+});
+
+document.querySelectorAll('.chip[data-f]').forEach(c=>{
+  c.addEventListener('click', ()=>{
+    document.querySelectorAll('.chip[data-f]').forEach(x=>x.classList.remove('on'));
+    c.classList.add('on');
+    filter = c.dataset.f;
+    render();
+  });
+});
+
+document.getElementById('clearDone').addEventListener('click', ()=>{
+  const t = tr();
+  const removable = state.tasks.filter(t=>t.done && !t.daily);
+  if(removable.length === 0){
+    setSpeech(t.noClear);
+    return;
+  }
+  if(!confirm(t.clearConfirm(removable.length))) return;
+  state.tasks = state.tasks.filter(t=>!t.done || t.daily);
+  save();
+  render();
+});
+
+/* celebration: pet bounce + sparks + temporary happy face */
+function celebrate(source){
+  exprOverride = 'happy';
+  buildPet('happy');
+  clearTimeout(exprTimer);
+  exprTimer = setTimeout(()=>{
+    exprOverride = null;
+    buildPet(currentExpr);
+  }, 1500);
+
+  const petNode = getPetNode();
+  petNode.classList.remove('happy');
+  void petNode.offsetWidth;
+  petNode.classList.add('happy');
+
+  const petBox = document.getElementById('petBox');
+  const rect = petBox.getBoundingClientRect();
+  const cx = rect.width/2, cy = rect.height/2;
+  for(let i=0;i<10;i++){
+    const s = document.createElement('i');
+    s.className = 'spark';
+    const a = Math.random()*Math.PI*2;
+    const d = 40 + Math.random()*50;
+    s.style.setProperty('--dx', Math.cos(a)*d + 'px');
+    s.style.setProperty('--dy', Math.sin(a)*d + 'px');
+    s.style.left = (cx-3) + 'px';
+    s.style.top  = (cy-3) + 'px';
+    petBox.appendChild(s);
+    setTimeout(()=>s.remove(), 700);
+  }
+}
+
+/* =========================================================
+   Window controls (Electron only)
+   ========================================================= */
+const hasElectron = !!(window.electronAPI && window.electronAPI.windowClose);
+if(hasElectron){
+  document.documentElement.classList.add('electron-mode');
+  document.body.classList.add('electron-mode');
+  const wc = document.getElementById('winControls');
+  wc.addEventListener('click', e=>{
+    const btn = e.target.closest('[data-wact]');
+    if(!btn) return;
+    const act = btn.dataset.wact;
+    if(act === 'close') window.electronAPI.windowClose();
+    else if(act === 'min') window.electronAPI.windowMinimize();
+    else if(act === 'max') window.electronAPI.windowMaximize();
+  });
+
+  if(window.electronAPI.onMaximizeChange){
+    window.electronAPI.onMaximizeChange(isMax => {
+      wc.querySelector('[data-wact="max"]').innerHTML = isMax ? '&#9643;' : '&#9633;';
+    });
+  }
+}
+
+/* =========================================================
+   Always-on-top (Electron bridge)
+   ========================================================= */
+const $pin = document.getElementById('pinBtn');
+const hasPin = !!(window.electronAPI && window.electronAPI.toggleAlwaysOnTop);
+if(!hasPin){
+  $pin.addEventListener('click', ()=>{
+    setSpeech(tr().pinDesktop);
+  });
+}else{
+  window.electronAPI.isAlwaysOnTop().then(v => $pin.classList.toggle('on', !!v));
+  $pin.addEventListener('click', async ()=>{
+    const on = await window.electronAPI.toggleAlwaysOnTop();
+    $pin.classList.toggle('on', !!on);
+    const t = tr();
+    setSpeech(on ? t.pinned : t.unpinned);
+  });
+}
+
+/* clock */
+function tick(){
+  const d = new Date();
+  const dd = d.toLocaleDateString(undefined,{year:'numeric',month:'2-digit',day:'2-digit'});
+  document.getElementById('date').textContent = dd;
+  const hh = String(d.getHours()).padStart(2,'0');
+  const mi = String(d.getMinutes()).padStart(2,'0');
+  const se = String(d.getSeconds()).padStart(2,'0');
+  document.getElementById('time').textContent = `${hh}:${mi}:${se}`;
+}
+setInterval(tick, 1000); tick();
+
+setInterval(()=>{
+  if(resetDailyIfNeeded()) render();
+}, 60 * 1000);
+
+setInterval(()=>{
+  remindNearestDeadline(false);
+}, DEADLINE_REMINDER_INTERVAL_MS);
+
+document.addEventListener('keydown', e=>{
+  if(e.key === 'Escape'){
+    if(!$editModal.hidden) return closeEditModal();
+    if(!$settingsModal.hidden) return closeSettingsModal();
+  }
+  const tag = (document.activeElement && document.activeElement.tagName) || "";
+  const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  if(e.key === '/' && !isTyping){
+    e.preventDefault();
+    document.getElementById('inp').focus();
+  }
+});
+
+/* =========================================================
+   Init
+   ========================================================= */
+applyLang();
+render();
+startDesktopPetMode();
+refreshAiSystemPrompt();
+setTimeout(()=>{
+  remindNearestDeadline(false);
+}, 1200);
+setTimeout(()=>{
+  const t = tr();
+  if(state.tasks.length===0) setSpeech(t.hi);
+  else setSpeech(pick(t.moods.idle));
+}, 800);
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{
+  "name": "todo_with_saki",
+  "version": "2.0.0",
+  "description": "Retro pixel todo_with_saki desktop widget",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win",
+    "dist:portable": "electron-builder --win portable",
+    "dist:installer": "electron-builder --win nsis",
+    "dist:unpacked": "electron-builder --win dir"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.user.todo_with_saki",
+    "productName": "todo_with_saki",
+    "compression": "store",
+    "files": [
+      "index.html",
+      "main.js",
+      "preload.js",
+      "ai_system_prompt.*",
+      "assets/**/*",
+      "icon/**/*"
+    ],
+    "win": {
+      "icon": "icon/saki.ico",
+      "target": [
+        "portable",
+        "nsis"
+      ]
+    },
+    "portable": {
+      "unpackDirName": "todo_with_saki_runtime"
+    },
+    "nsis": {
+      "installerIcon": "icon/saki.ico",
+      "uninstallerIcon": "icon/saki.ico",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
